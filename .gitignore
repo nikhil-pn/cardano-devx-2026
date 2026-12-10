@@ -30,3 +30,6 @@ on-chain/plutus.json
 devnet/.yaci-devnet.log
 devnet/logs/
 devnet/yaci-cli.history
+
+# A Settings instance launched from this machine (published copy: deployments/)
+off-chain/settings.json
