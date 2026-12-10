@@ -4,8 +4,6 @@ import {
   deserializeAddress,
   deserializeDatum,
   type IFetcher,
-  mConStr0,
-  mConStr1,
   networkConfig,
   type NetworkInput,
   resolveScriptHash,
@@ -26,14 +24,23 @@ import {
   settingsTypedScript,
 } from "@contracts-library/meshjs";
 
-import { findSettingsUtxo, type GiftCardProvider, type SettingsRef } from "./contract.js";
+import {
+  chainTime,
+  decodeGlideParams,
+  findSettingsUtxo,
+  type GlideParams,
+  glideParamsToData,
+  type GlideProvider,
+  type SettingsRef,
+} from "./glide.js";
 
 // Version note: @contracts-library/meshjs (package.json) ships the Settings
 // validator that the on-chain code reads through contracts-library-aiken
 // (../on-chain/aiken.toml). Bump the two together.
 //
 // The protocol's Settings instance, driven through @contracts-library/meshjs
-// (beta). It holds one value, `{ pause_protocol: Bool }`, that the gift card's
+// (beta). It holds one value, `ProtocolSettings { params: GlideParams }`
+// (pause switch, fee in basis points, fee address), that the glide script's
 // `redeem` validator reads. Changing it takes two transactions: `propose` writes
 // the new value as pending, and `apply` makes it current once `applyDelay` ms
 // have passed since the proposal's validity window closed. The library gives
@@ -46,17 +53,10 @@ import { findSettingsUtxo, type GiftCardProvider, type SettingsRef } from "./con
  * How long a propose transaction stays valid. It must outlast block production
  * (about 20 s on public networks) plus submission; apply waits for it to end.
  */
+export { chainTime };
+
 export const PROPOSE_TTL_MS = 180_000;
 
-/**
- * The chain's "now": the latest block's time (POSIX ms). Validity ranges built
- * from it never start ahead of the slot the node checks them against, as the
- * local clock can while the next block is pending.
- */
-export async function chainTime(fetcher: IFetcher): Promise<number> {
-  const block = await fetcher.get("blocks/latest");
-  return Number(block.time) * 1000;
-}
 
 /**
  * Everything needed to re-derive a Settings instance: its one-shot seed UTxO,
@@ -73,8 +73,8 @@ export type SettingsDeployment = {
 
 /** The current value and any pending proposal. */
 export type SettingsState = {
-  paused: boolean;
-  pending: { paused: boolean; applyAfter: number } | null;
+  params: GlideParams;
+  pending: { params: GlideParams; applyAfter: number } | null;
 };
 
 /** The contracts-library parameters of a deployment. */
@@ -110,14 +110,6 @@ export function settingsRefFor(
   };
 }
 
-/**
- * `ProtocolSettings { pause_protocol }` as Plutus data: `Constr 0 [Bool]`,
- * where `False` is `Constr 0 []` and `True` is `Constr 1 []`.
- */
-export function protocolSettingsData(paused: boolean): Data {
-  return mConStr0([paused ? mConStr1([]) : mConStr0([])]);
-}
-
 type PlutusJson = {
   constructor?: number | bigint;
   fields?: PlutusJson[];
@@ -133,38 +125,30 @@ function constrIndex(value: PlutusJson | undefined): number | null {
   return typeof index === "number" || typeof index === "bigint" ? Number(index) : null;
 }
 
-function decodePaused(value: PlutusJson | undefined): boolean {
-  const flag = constrIndex(value?.fields?.[0]);
-  if (constrIndex(value) !== 0 || (flag !== 0 && flag !== 1)) {
-    throw new Error("Settings value is not a ProtocolSettings record");
-  }
-  return flag === 1;
-}
-
 /** Plutus `Option`: `Constr 0 [x]` is Some(x), `Constr 1 []` is None. */
 function decodeOption(value: PlutusJson | undefined): PlutusJson | null {
   return constrIndex(value) === 0 ? (value?.fields?.[0] ?? null) : null;
 }
 
 /** Decode the Settings UTxO's inline datum. */
-export function decodeSettings(datumCbor: string): {
-  state: SettingsState;
-  datum: SettingsDatum;
-} {
+export function decodeSettings(
+  datumCbor: string,
+  networkId: number,
+): { state: SettingsState; datum: SettingsDatum } {
   const json = deserializeDatum<PlutusJson>(datumCbor);
   const [current, next, nextApply] = json.fields ?? [];
-  const paused = decodePaused(current);
+  const params = decodeGlideParams(current as never, networkId);
   const nextValue = decodeOption(next);
   const nextApplyValue = decodeOption(nextApply);
   const pending =
     nextValue && nextApplyValue?.int !== undefined
-      ? { paused: decodePaused(nextValue), applyAfter: Number(nextApplyValue.int) }
+      ? { params: decodeGlideParams(nextValue as never, networkId), applyAfter: Number(nextApplyValue.int) }
       : null;
   return {
-    state: { paused, pending },
+    state: { params, pending },
     datum: {
-      current: protocolSettingsData(paused),
-      next: pending ? protocolSettingsData(pending.paused) : null,
+      current: glideParamsToData(params),
+      next: pending ? glideParamsToData(pending.params) : null,
       nextApply: pending ? pending.applyAfter : null,
     },
   };
@@ -180,9 +164,9 @@ function paymentKeyHash(address: string): string {
 export type SettingsInput = {
   /**
    * Reads chain state (UTxOs, protocol parameters, cost models) and submits.
-   * Give the wallet the same provider object (see `GiftCardProvider`).
+   * Give the wallet the same provider object (see `GlideProvider`).
    */
-  provider: GiftCardProvider;
+  provider: GlideProvider;
   /** The wallet that pays, signs, and holds the key that may change Settings. */
   wallet: TxWallet;
   /**
@@ -196,12 +180,12 @@ export type SettingsInput = {
 /**
  * Build the transaction that launches a new Settings instance owned by the
  * wallet's key: it spends a wallet UTxO as the one-shot seed, mints the settings
- * NFT and locks it with `{ pause_protocol: paused }`. Returns the built, UNSIGNED
+ * NFT and locks it with `params` (default: live, 25 bps to the wallet). Returns the built, UNSIGNED
  * transaction (`await built.sign()` then `await built.submit()`) and the
  * deployment to persist once it is submitted.
  */
 export async function launchSettings(
-  input: SettingsInput & { applyDelay?: number; paused?: boolean },
+  input: SettingsInput & { applyDelay?: number; params?: Partial<GlideParams> },
 ): Promise<{ built: BuiltTx; deployment: SettingsDeployment }> {
   const builder = new TxBuilder({ network: input.network, provider: input.provider });
   const { utxos, changeAddress } = await builder.readPayer(input.wallet);
@@ -219,7 +203,11 @@ export async function launchSettings(
     script: settingsScriptFor(deployment),
     seedUtxo: toMeshUtxo(seed),
     datum: {
-      current: protocolSettingsData(input.paused ?? false),
+      current: glideParamsToData({
+        paused: input.params?.paused ?? false,
+        feeBps: input.params?.feeBps ?? 25n,
+        feeAddress: input.params?.feeAddress ?? changeAddress,
+      }),
       next: null,
       nextApply: null,
     },
@@ -253,7 +241,10 @@ export class ProtocolSettings {
           "Launch it first (`just settings-init`).",
       );
     }
-    return { utxo, ...decodeSettings(utxo.output.plutusData!) };
+    return {
+      utxo,
+      ...decodeSettings(utxo.output.plutusData!, networkConfig(this.input.network).networkId),
+    };
   }
 
   /** The current value and any pending proposal. */
@@ -262,16 +253,17 @@ export class ProtocolSettings {
   }
 
   /**
-   * Build the transaction that proposes `{ pause_protocol: paused }`, valid
-   * from `now` (default: the chain's). Returns the built, UNSIGNED transaction
-   * and the earliest time (POSIX ms) it can be applied.
+   * Build the transaction that proposes new parameters (any field left out
+   * keeps its current value), valid from `now` (default: the chain's).
+   * Returns the built, UNSIGNED transaction and the earliest time (POSIX ms)
+   * it can be applied.
    */
-  async proposePaused(
-    paused: boolean,
+  async propose(
+    change: Partial<GlideParams>,
     now?: number,
   ): Promise<{ built: BuiltTx; applyAfter: number }> {
     const validFrom = now ?? (await chainTime(this.input.provider));
-    const { utxo, datum } = await this.fetch();
+    const { utxo, datum, state } = await this.fetch();
     const timing = {
       validFrom,
       applyDelay: this.deployment.applyDelay,
@@ -282,11 +274,16 @@ export class ProtocolSettings {
       script: settingsScriptFor(this.deployment),
       settingsUtxo: utxo,
       datum,
-      newValue: protocolSettingsData(paused),
+      newValue: glideParamsToData({ ...state.params, ...change }),
       proposeAuth: { kind: "key", hash: this.deployment.authKeyHash },
     });
     const built = await this.builder.build(parts, { payer: this.input.wallet });
     return { built, applyAfter: proposalTiming(timing).nextApply };
+  }
+
+  /** Propose pausing (or resuming) fills and new lots. Cancels never pause. */
+  proposePaused(paused: boolean, now?: number): Promise<{ built: BuiltTx; applyAfter: number }> {
+    return this.propose({ paused }, now);
   }
 
   /**

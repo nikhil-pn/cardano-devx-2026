@@ -2,12 +2,8 @@ import { mConStr0, serializeData } from "@meshsdk/core";
 import { settingsDatumToData } from "@contracts-library/meshjs";
 import { describe, expect, it } from "vitest";
 
-import {
-  decodeSettings,
-  protocolSettingsData,
-  type SettingsDeployment,
-  settingsRefFor,
-} from "./settings.js";
+import { type GlideParams, glideParamsToData } from "./glide.js";
+import { decodeSettings, type SettingsDeployment, settingsRefFor } from "./settings.js";
 
 // Offline: Settings script derivation and datum encoding are pure.
 const DEPLOYMENT: SettingsDeployment = {
@@ -19,6 +15,11 @@ const DEPLOYMENT: SettingsDeployment = {
   applyDelay: 0,
 };
 
+const FEE_ADDRESS =
+  "addr_test1qpvx0sacufuypa2k4sngk7q40zc5c4npl337uusdh64kv0uafhxhu32dys6pvn6wlw8dav6cmp4pmtv7cc3yel9uu0nq93swx9";
+
+const LIVE: GlideParams = { paused: false, feeBps: 25n, feeAddress: FEE_ADDRESS };
+
 describe("ProtocolSettings off-chain", () => {
   it("derives the settings NFT and address from a deployment", () => {
     const ref = settingsRefFor(DEPLOYMENT, 0);
@@ -29,43 +30,38 @@ describe("ProtocolSettings off-chain", () => {
 
   it("binds the instance to its seed UTxO", () => {
     const other = { ...DEPLOYMENT, seedUtxo: { ...DEPLOYMENT.seedUtxo, outputIndex: 1 } };
-    expect(settingsRefFor(other, 0).policyId).not.toBe(
-      settingsRefFor(DEPLOYMENT, 0).policyId,
-    );
+    expect(settingsRefFor(other, 0).policyId).not.toBe(settingsRefFor(DEPLOYMENT, 0).policyId);
   });
 
-  it.each([true, false])("round-trips pause_protocol = %s through the datum", (paused) => {
+  it("round-trips Glide params and a pending proposal through the datum", () => {
+    const paused: GlideParams = { ...LIVE, paused: true, feeBps: 10n };
     const cbor = serializeData(
       settingsDatumToData({
-        current: protocolSettingsData(paused),
-        next: protocolSettingsData(!paused),
+        current: glideParamsToData(LIVE),
+        next: glideParamsToData(paused),
         nextApply: 1_700_000_000_000,
       }),
       "Mesh",
     );
-    expect(decodeSettings(cbor).state).toEqual({
-      paused,
-      pending: { paused: !paused, applyAfter: 1_700_000_000_000 },
+    expect(decodeSettings(cbor, 0).state).toEqual({
+      params: LIVE,
+      pending: { params: paused, applyAfter: 1_700_000_000_000 },
     });
   });
 
   it("decodes a datum with no pending proposal", () => {
     const cbor = serializeData(
-      settingsDatumToData({
-        current: protocolSettingsData(false),
-        next: null,
-        nextApply: null,
-      }),
+      settingsDatumToData({ current: glideParamsToData(LIVE), next: null, nextApply: null }),
       "Mesh",
     );
-    expect(decodeSettings(cbor).state).toEqual({ paused: false, pending: null });
+    expect(decodeSettings(cbor, 0).state).toEqual({ params: LIVE, pending: null });
   });
 
-  it("rejects a value that is not a ProtocolSettings record", () => {
+  it("rejects a value that is not a Glide ProtocolSettings record", () => {
     const cbor = serializeData(
       settingsDatumToData({ current: mConStr0([5]), next: null, nextApply: null }),
       "Mesh",
     );
-    expect(() => decodeSettings(cbor)).toThrow(/not a ProtocolSettings record/);
+    expect(() => decodeSettings(cbor, 0)).toThrow(/not a Glide ProtocolSettings record/);
   });
 });
