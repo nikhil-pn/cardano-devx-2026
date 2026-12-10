@@ -55,6 +55,9 @@ import {
  */
 export { chainTime };
 
+/** Lovelace locked with the settings NFT (covers min-ADA with a pending proposal). */
+export const SETTINGS_LOVELACE = 3_000_000n;
+
 export const PROPOSE_TTL_MS = 180_000;
 
 
@@ -213,6 +216,10 @@ export async function launchSettings(
     },
     applyAuth: { kind: "key", hash: authKeyHash },
     networkId: networkConfig(input.network).networkId === 1 ? 1 : 0,
+    // Glide's value carries an address, and a pending proposal holds two
+    // values; propose and apply keep the UTxO's value, so lock enough ADA up
+    // front for the largest datum.
+    minUtxoLovelace: SETTINGS_LOVELACE,
   });
   const built = await builder.build(parts, { payer: input.wallet });
   return { built, deployment };
