@@ -57,6 +57,10 @@ price
 
 The full specification, with invariants and a threat model, is in [`spec/glide.md`](spec/glide.md).
 
+## Pitch
+
+The business case (who sells, who buys, fee revenue scenarios) is in [`pitch/Glide-pitch.pdf`](pitch/Glide-pitch.pdf).
+
 ## contracts-library usage
 
 | Library piece | Where Glide uses it |
@@ -100,6 +104,7 @@ Copy `off-chain/.env.example` to `off-chain/.env.local` and set a preprod `DEMET
 
 ```bash
 just -f off-chain/Justfile settings-init 25      # operator: launch Settings, 25 bps fee
+                                                 # (also writes deployments/preprod.json)
 just -f off-chain/Justfile mint-usd 1000         # test stablecoin
 just -f off-chain/Justfile create 1000 0.50 0.40 60
 just -f off-chain/Justfile lots
@@ -127,6 +132,7 @@ off-chain/   MeshJS: src/glide.ts (builders, maths, discovery), src/settings.ts,
 devnet/      Yaci DevKit lifecycle for `just test`
 frontend/    Web app (preprod)
 spec/        Protocol specification
+pitch/       Pitch deck (Glide-pitch.pdf and its HTML source)
 blueprint/   CIP-57 blueprint (build output)
 ```
 
