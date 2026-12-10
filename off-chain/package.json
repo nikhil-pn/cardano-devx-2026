@@ -1,7 +1,7 @@
 {
   "name": "cardano-devx-2026-off-chain",
   "version": "0.0.0",
-  "description": "Off-chain GiftCard + contracts-library Settings bindings for cardano-devx-2026 — importable as a library",
+  "description": "Off-chain Glide (Dutch-auction block desk) + contracts-library Settings bindings for cardano-devx-2026, importable as a library",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
