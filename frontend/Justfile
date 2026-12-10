@@ -1,0 +1,28 @@
+# Frontend component (Vite + React) — the Glide web app
+# Part of cardano-devx-2026
+#
+# Uses the off-chain library from its build output (../off-chain/dist), so the
+# off-chain component is built first. Mesh and the other off-chain dependencies
+# are resolved from ../off-chain/node_modules (see vite.config.ts).
+
+# Install dependencies only when node_modules is missing or package.json changed.
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+_off-chain:
+    @just -f ../off-chain/Justfile build
+
+# Production build into dist/ (type-checks first).
+build: _install _off-chain
+    @npm run --silent build
+
+# Type-check the app.
+test: _install _off-chain
+    @npm run --silent typecheck
+
+# Dev server with hot reload on http://localhost:5173
+dev: _install _off-chain
+    npm run dev
+
+clean:
+    @rm -rf node_modules dist

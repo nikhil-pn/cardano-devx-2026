@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Local keys. Put VITE_* settings in .env.local (see .env.example).
+.env
+.env.local
+.env.*.local
