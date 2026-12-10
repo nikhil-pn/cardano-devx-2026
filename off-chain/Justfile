@@ -60,6 +60,10 @@ create ada start floor minutes min_tranche="10": _install
 lots: _install
     npx tsx src/cli.ts lots
 
+# Write ../deployments/<network>.json (read by the frontend) from settings.json.
+publish: _install
+    npx tsx src/cli.ts publish
+
 # Buy <ada> ADA (or "all") from lot <lot_id> at the current price.
 fill lot_id ada: _install
     npx tsx src/cli.ts fill {{lot_id}} {{ada}}

@@ -4,6 +4,7 @@ import {
   getBundledValidators,
   glideScript,
   hasBundledBlueprint,
+  lotAddress,
   type Lot,
   priceAt,
   testUsd,
@@ -21,7 +22,10 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
-import { launchSettings, settingsRefFor } from "./settings.js";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { launchSettings, type SettingsDeployment, settingsRefFor } from "./settings.js";
 
 // Runnable entry point for `just dev` / `npm start` and the Glide commands.
 // It submits real transactions when the blueprint is bundled and the required
@@ -154,6 +158,35 @@ async function settingsInit(feeBps: bigint, applyDelay: number): Promise<void> {
   console.log(`  settings NFT: ${ref.policyId}.${ref.tokenName}`);
   console.log(`  glide script hash / beacon policy: ${script.hash}`);
   console.log(`  saved to ${DEPLOYMENT_FILE}.`);
+  console.log(`  published to ${publish(env, deployment, built.txHash)}.`);
+}
+
+/**
+ * Write deployments/<network>.json at the repo root: the file the frontend
+ * reads, plus every script hash and address a reader needs to check the
+ * deployment on an explorer.
+ */
+function publish(env: GlideEnv, deployment: SettingsDeployment, launchTx?: string): string {
+  const network = env.provider.kind === "yaci" ? "devnet" : env.network;
+  const ref = settingsRefFor(deployment, env.networkId);
+  const glide = glideScript(ref);
+  const usd = testUsd();
+  const file = resolve(dirname(fileURLToPath(import.meta.url)), "../../deployments", `${network}.json`);
+  const body = {
+    network,
+    settings: deployment,
+    settingsNft: { policyId: ref.policyId, tokenName: ref.tokenName, address: ref.address },
+    glide: {
+      scriptHash: glide.hash,
+      beaconPolicyId: glide.hash,
+      lotAddress: lotAddress(glide.hash, env.networkId),
+    },
+    testUsd: { policyId: usd.policyId, assetName: usd.assetName },
+    ...(launchTx ? { settingsLaunchTx: launchTx } : {}),
+  };
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(body, null, 2)}\n`);
+  return file;
 }
 
 async function changeSettings(change: { paused?: boolean; feeBps?: bigint }): Promise<void> {
@@ -291,6 +324,13 @@ async function main(): Promise<void> {
       return create(args[0]!, args[1]!, args[2]!, args[3]!, args[4]);
     case "lots":
       return listLots();
+    case "publish": {
+      const env = requireEnv();
+      const deployment = loadDeployment();
+      if (!deployment) throw new Error(`No Settings instance (${DEPLOYMENT_FILE} missing). Run settings-init first.`);
+      console.log(`Published to ${publish(env, deployment)}.`);
+      return;
+    }
     case "fill":
       if (args.length < 2) throw new Error("usage: fill <lotId> <ADA|all>");
       return fill(args[0]!, args[1]!);
@@ -299,7 +339,7 @@ async function main(): Promise<void> {
       return cancel(args[0]);
     default:
       throw new Error(
-        `Unknown command "${command}". Use: status | settings-init | pause | unpause | set-fee | mint-usd | create | lots | fill | cancel`,
+        `Unknown command "${command}". Use: status | settings-init | pause | unpause | set-fee | mint-usd | create | lots | publish | fill | cancel`,
       );
   }
 }
