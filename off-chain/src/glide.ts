@@ -658,25 +658,26 @@ export class GlideContract {
 
   /** The lot whose beacon is `lotId`, if it is still open. */
   async findLot(lotId: string): Promise<Lot | undefined> {
-    return (await this.listLots()).find((l) => l.datum.lotId === lotId);
+    const unit = this.policyId + lotId;
+    for (const address of await this.holdersOf(unit)) {
+      for (const utxo of await this.provider.fetchAddressUTxOs(address, unit)) {
+        const lot = this.toLot(utxo);
+        if (lot && lot.datum.lotId === lotId) return lot;
+      }
+    }
+    return undefined;
   }
 
   /**
    * Every open lot. Lots sit at many addresses (each keeps its seller's stake
-   * key), so they are found by their beacon policy when the provider has the
-   * Blockfrost asset endpoints, and at the stake-less address otherwise.
+   * key), so they are found through their beacon tokens: the beacon policy's
+   * units, then the address holding each one. The stake-less address is always
+   * read too, so a provider with no asset index still sees those lots.
    */
   async listLots(): Promise<Lot[]> {
     const addresses = new Set<string>([this.baseAddress]);
-    try {
-      const assets = (await this.provider.get(`assets/policy/${this.policyId}`)) as { asset: string; quantity: string }[];
-      for (const a of assets ?? []) {
-        if (BigInt(a.quantity) <= 0n) continue;
-        const holders = (await this.provider.get(`assets/${a.asset}/addresses`)) as { address: string }[];
-        for (const h of holders ?? []) addresses.add(h.address);
-      }
-    } catch {
-      // No asset index on this provider: the stake-less address only.
+    for (const unit of await this.beaconUnits()) {
+      for (const address of await this.holdersOf(unit)) addresses.add(address);
     }
     const seen = new Set<string>();
     const lots: Lot[] = [];
@@ -690,6 +691,60 @@ export class GlideContract {
       }
     }
     return lots;
+  }
+
+  /** Addresses holding `unit` (empty if the provider has no asset index). */
+  private async holdersOf(unit: string): Promise<string[]> {
+    try {
+      const holders = (await this.provider.get(`assets/${unit}/addresses`)) as { address: string; quantity: string }[];
+      return (holders ?? []).filter((h) => BigInt(h.quantity) > 0n).map((h) => h.address);
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Beacon units still in circulation. Blockfrost lists a policy's assets
+   * directly; Yaci Store only has the policy's mint history, so the net minted
+   * quantity per unit is summed from that.
+   */
+  private async beaconUnits(): Promise<string[]> {
+    const units = new Set<string>();
+    try {
+      for (let page = 1; page <= 100; page++) {
+        const assets = (await this.provider.get(`assets/policy/${this.policyId}?page=${page}`)) as {
+          asset: string;
+          quantity: string;
+        }[];
+        if (!Array.isArray(assets) || assets.length === 0) break;
+        for (const a of assets) if (BigInt(a.quantity) > 0n) units.add(a.asset);
+        if (assets.length < 100) break;
+      }
+      return [...units];
+    } catch {
+      // Not Blockfrost: try the Yaci Store mint history below.
+    }
+    try {
+      const net = new Map<string, bigint>();
+      for (let page = 0; page < 100; page++) {
+        const rows = (await this.provider.get(`assets/policy/${this.policyId}/history?page=${page}&count=100`)) as {
+          unit: string;
+          quantity: number | string;
+          mint_type?: "MINT" | "BURN";
+        }[];
+        if (!Array.isArray(rows) || rows.length === 0) break;
+        for (const r of rows) {
+          let q = BigInt(r.quantity);
+          if (r.mint_type === "BURN" && q > 0n) q = -q;
+          net.set(r.unit, (net.get(r.unit) ?? 0n) + q);
+        }
+        if (rows.length < 100) break;
+      }
+      for (const [unit, q] of net) if (q > 0n) units.add(unit);
+    } catch {
+      // No asset index at all: listLots falls back to the stake-less address.
+    }
+    return [...units];
   }
 
   /** Mint `amount` test stablecoin to the wallet (devnet and preprod only). */
