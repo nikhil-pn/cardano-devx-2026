@@ -108,16 +108,22 @@ trap teardown EXIT
 trap 'teardown 130' INT
 trap 'teardown 143' TERM
 
+# YACI_SUBMIT_API_PORT moves the devnet's cardano-submit-api off its default
+# port (8090) when something else on the machine already listens there.
+UP_ARGS="--enable-yaci-store${YACI_SUBMIT_API_PORT:+ --submit-api-port $YACI_SUBMIT_API_PORT}"
+
 echo "Starting ephemeral Yaci devnet (logs: $LOG) ..."
 # Start the devnet in its own process group (its PGID is its PID), so
 # stop_devnet can stop all of it at once. `setsid` does this on Linux; job
 # control does it elsewhere (macOS), but dash turns job control off when
 # there is no terminal, as in CI.
 if command -v setsid >/dev/null 2>&1; then
-  nohup setsid yaci-devkit up --enable-yaci-store >"$LOG" 2>&1 &
+  # shellcheck disable=SC2086 # UP_ARGS is a list of flags
+  nohup setsid yaci-devkit up $UP_ARGS >"$LOG" 2>&1 &
 else
   set -m 2>/dev/null
-  nohup yaci-devkit up --enable-yaci-store >"$LOG" 2>&1 &
+  # shellcheck disable=SC2086
+  nohup yaci-devkit up $UP_ARGS >"$LOG" 2>&1 &
   set +m
 fi
 DEVNET_PID=$!
