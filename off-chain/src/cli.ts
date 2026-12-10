@@ -1,9 +1,18 @@
-import { getBundledValidators, hasBundledBlueprint } from "./contract.js";
 import {
-  createGiftCardContractFromEnv,
+  ADA,
+  type AssetId,
+  getBundledValidators,
+  glideScript,
+  hasBundledBlueprint,
+  type Lot,
+  priceAt,
+  testUsd,
+} from "./glide.js";
+import {
+  createGlideFromEnv,
   createWalletFromEnv,
   DEPLOYMENT_FILE,
-  type GiftCardEnv,
+  type GlideEnv,
   loadDeployment,
   loadEnv,
   resolveNetwork,
@@ -12,33 +21,56 @@ import {
   waitForTx,
   waitUntil,
 } from "./node.js";
-import { launchSettings } from "./settings.js";
+import { launchSettings, settingsRefFor } from "./settings.js";
 
-// Runnable entry point for `just dev` / `npm start` and the Settings and gift
-// card commands. It submits real transactions when the blueprint is bundled and
-// the required environment variables are present, and degrades to guidance
-// otherwise. The blueprint is bundled from ../blueprint/plutus.json before this
-// runs (the npm "pre" hooks call scripts/bundle-blueprint.mjs).
+// Runnable entry point for `just dev` / `npm start` and the Glide commands.
+// It submits real transactions when the blueprint is bundled and the required
+// environment variables are present, and prints guidance otherwise.
 //
-//   npm start                                 # status: blueprint + env + settings
-//   npx tsx src/cli.ts settings-init [delayMs] # launch the Settings instance
-//   npx tsx src/cli.ts pause | unpause         # propose + apply the pause flag
-//   npx tsx src/cli.ts create <name> <lovelace>
-//   npx tsx src/cli.ts redeem <createTxHash>
+//   npm start                                   # status
+//   npx tsx src/cli.ts settings-init [feeBps] [applyDelayMs]
+//   npx tsx src/cli.ts pause | unpause
+//   npx tsx src/cli.ts set-fee <bps>
+//   npx tsx src/cli.ts mint-usd <tUSD>          # test stablecoin, not mainnet
+//   npx tsx src/cli.ts create <ADA> <startPrice> <floorPrice> <minutes> [minTrancheADA]
+//   npx tsx src/cli.ts lots
+//   npx tsx src/cli.ts fill <lotId> <ADA|all>
+//   npx tsx src/cli.ts cancel <lotId>
+//
+// Prices are tUSD per ADA, e.g. 0.45. On chain they are kept as integers:
+// micro-tUSD per 1,000,000 lovelace.
+
+const MICRO = 1_000_000n;
+
+/** "0.45" → 450000 (6 decimals). */
+export function toMicro(text: string): bigint {
+  if (!/^\d+(\.\d{1,6})?$/.test(text)) throw new Error(`Not a number with up to 6 decimals: ${text}`);
+  const [whole, frac = ""] = text.split(".");
+  return BigInt(whole!) * MICRO + BigInt(frac.padEnd(6, "0"));
+}
+
+export function fromMicro(q: bigint): string {
+  const sign = q < 0n ? "-" : "";
+  const abs = q < 0n ? -q : q;
+  const frac = (abs % MICRO).toString().padStart(6, "0").replace(/0+$/, "");
+  return `${sign}${abs / MICRO}${frac ? `.${frac}` : ""}`;
+}
+
+function usdAsset(): AssetId {
+  const usd = testUsd();
+  return { policyId: usd.policyId, assetName: usd.assetName };
+}
 
 async function printStatus(): Promise<void> {
   if (!hasBundledBlueprint()) {
     console.log("No blueprint bundled.");
-    console.log(
-      "Build the on-chain component first:  just -f ../on-chain/Justfile build",
-    );
+    console.log("Build the on-chain component first:  just -f ../on-chain/Justfile build");
     return;
   }
-
-  const { giftCard, redeem } = getBundledValidators();
+  const { glide, testUsd: usd } = getBundledValidators();
   console.log("Bundled on-chain blueprint:");
-  console.log(`  gift_card (mint):  ${giftCard.length} hex chars`);
-  console.log(`  redeem    (spend): ${redeem.length} hex chars`);
+  console.log(`  glide    (beacon mint + lot spend): ${glide.length / 2} bytes`);
+  console.log(`  test_usd (open mint, test only):    ${usd.length / 2} bytes`);
   console.log("");
 
   const env = loadEnv();
@@ -47,39 +79,39 @@ async function printStatus(): Promise<void> {
     for (const key of env.missing) console.log(`  - ${key}`);
     return;
   }
-
   const deployment = loadDeployment();
   if (deployment === null) {
     console.log("Environment ready. No Settings instance yet; launch one with:");
     console.log("  npx tsx src/cli.ts settings-init");
     return;
   }
-  const { settings } = await createGiftCardContractFromEnv({ env: env.env, deployment });
+  const { settings, contract } = await createGlideFromEnv({ env: env.env, deployment });
   try {
     const state = await settings.read();
-    console.log(`Settings: pause_protocol = ${state.paused}`);
+    const p = state.params;
+    console.log(`Glide policy / script hash: ${contract.policyId}`);
+    console.log(`Lot address (no stake part): ${contract.baseAddress}`);
+    console.log(`Settings: paused = ${p.paused}, fee = ${p.feeBps} bps → ${p.feeAddress}`);
     if (state.pending) {
       const at = new Date(state.pending.applyAfter).toISOString();
-      console.log(`  pending: pause_protocol = ${state.pending.paused} (apply after ${at})`);
+      console.log(`  pending: ${JSON.stringify(state.pending.params, bigintJson)} (apply after ${at})`);
     }
   } catch (err) {
     console.log(err instanceof Error ? err.message : String(err));
   }
 }
 
-function requireEnv(): GiftCardEnv {
+function bigintJson(_key: string, value: unknown) {
+  return typeof value === "bigint" ? value.toString() : value;
+}
+
+function requireEnv(): GlideEnv {
   if (!hasBundledBlueprint()) {
-    throw new Error(
-      "No blueprint bundled. Build on-chain first: " +
-        "just -f ../on-chain/Justfile build",
-    );
+    throw new Error("No blueprint bundled. Build on-chain first: just -f ../on-chain/Justfile build");
   }
   const env = loadEnv();
   if (!env.ok) {
-    throw new Error(
-      `Missing required configuration: ${env.missing.join(", ")}. ` +
-        "See .env.example.",
-    );
+    throw new Error(`Missing required configuration: ${env.missing.join(", ")}. See .env.example.`);
   }
   return env.env;
 }
@@ -89,161 +121,193 @@ async function connect() {
   const deployment = loadDeployment();
   if (deployment === null) {
     throw new Error(
-      `No Settings instance (${DEPLOYMENT_FILE} missing). Launch one first: ` +
-        "npx tsx src/cli.ts settings-init",
+      `No Settings instance (${DEPLOYMENT_FILE} missing). Launch one first: npx tsx src/cli.ts settings-init`,
     );
   }
-  return createGiftCardContractFromEnv({ env, deployment });
+  return createGlideFromEnv({ env, deployment });
 }
 
-async function settingsInit(applyDelay: number): Promise<void> {
+async function settingsInit(feeBps: bigint, applyDelay: number): Promise<void> {
   const env = requireEnv();
   const { wallet, provider } = await createWalletFromEnv(env);
-
-  // On a local devnet, top the wallet up from the faucet so a fresh wallet has
-  // funds + collateral. Amount is in ADA. No-op (and not needed) on Blockfrost.
   const address = await wallet.getChangeAddress();
   if (await topupOnDevnet(provider, address, "10000")) {
     console.log(`Funded ${address.slice(0, 20)}… from the devnet faucet.`);
   }
-
+  const network = await resolveNetwork(env, provider);
   const { built, deployment } = await launchSettings({
     provider,
     wallet,
-    network: await resolveNetwork(env, provider),
+    network,
     applyDelay,
+    params: { paused: false, feeBps, feeAddress: address },
   });
   await built.sign();
   await built.submit();
-  const { txHash } = built;
-  await waitForTx(provider, txHash, address);
+  await waitForTx(provider, built.txHash, address);
   saveDeployment(deployment);
 
-  console.log("Settings launched with pause_protocol = false.");
-  console.log(`  tx: ${txHash}`);
-  console.log(`  saved to ${DEPLOYMENT_FILE}; gift cards are bound to it.`);
+  const ref = settingsRefFor(deployment, env.networkId);
+  const script = glideScript(ref);
+  console.log(`Settings launched: live, fee ${feeBps} bps to ${address}.`);
+  console.log(`  tx: ${built.txHash}`);
+  console.log(`  settings NFT: ${ref.policyId}.${ref.tokenName}`);
+  console.log(`  glide script hash / beacon policy: ${script.hash}`);
+  console.log(`  saved to ${DEPLOYMENT_FILE}.`);
 }
 
-async function setPaused(paused: boolean): Promise<void> {
+async function changeSettings(change: { paused?: boolean; feeBps?: bigint }): Promise<void> {
   const { settings, provider, wallet } = await connect();
   const address = await wallet.getChangeAddress();
-
-  // The settings validator rejects a proposal that doesn't change the value.
   const state = await settings.read();
-  if (state.paused === paused && state.pending === null) {
-    console.log(`Already pause_protocol = ${paused}; nothing to do.`);
+  const next = { ...state.params, ...change };
+  const same = (a: typeof next) => a.paused === next.paused && a.feeBps === next.feeBps && a.feeAddress === next.feeAddress;
+  if (same(state.params) && state.pending === null) {
+    console.log("Settings already hold that value; nothing to do.");
     return;
   }
-
   let applyAfter: number;
-  if (state.pending?.paused === paused) {
+  if (state.pending && same(state.pending.params)) {
     applyAfter = state.pending.applyAfter;
-    console.log(`pause_protocol = ${paused} is already proposed; applying it.`);
+    console.log("That change is already proposed; applying it.");
   } else {
-    const proposal = await settings.proposePaused(paused);
+    const proposal = await settings.propose(change);
     await proposal.built.sign();
     await proposal.built.submit();
-    const proposeTx = proposal.built.txHash;
-    console.log(`Proposed pause_protocol = ${paused}.`);
-    console.log(`  tx: ${proposeTx}`);
-    await waitForTx(provider, proposeTx, address);
+    console.log(`Proposed ${JSON.stringify(change, bigintJson)}.\n  tx: ${proposal.built.txHash}`);
+    await waitForTx(provider, proposal.built.txHash, address);
     applyAfter = proposal.applyAfter;
   }
-
   console.log(`Waiting until ${new Date(applyAfter).toISOString()} to apply it…`);
   await waitUntil(provider, applyAfter);
-
   const apply = await settings.apply();
   await apply.sign();
   await apply.submit();
-  const applyTx = apply.txHash;
-  await waitForTx(provider, applyTx, address);
-  console.log(`Applied: pause_protocol = ${paused}.`);
-  console.log(`  tx: ${applyTx}`);
+  await waitForTx(provider, apply.txHash, address);
+  console.log(`Applied.\n  tx: ${apply.txHash}`);
 }
 
-async function create(tokenName: string, lovelace: string): Promise<void> {
-  const { contract, wallet, provider } = await connect();
-
-  const address = await wallet.getChangeAddress();
-  const topped = await topupOnDevnet(provider, address, "10000"); // 10,000 ADA
-  if (topped) console.log(`Funded ${address.slice(0, 20)}… from the devnet faucet.`);
-
-  const built = await contract.createGiftCard(tokenName, { lovelace: BigInt(lovelace) });
-  await built.sign(); // the wallet signs
-  await built.submit();
-  const { txHash } = built;
-  await waitForTx(provider, txHash, address);
-
-  console.log(`Gift card "${tokenName}" created.`);
-  console.log(`  tx: ${txHash}`);
-  console.log("Redeem it with:");
-  console.log(`  npx tsx src/cli.ts redeem ${txHash}`);
-}
-
-async function redeem(createTxHash: string): Promise<void> {
+async function mintUsd(amount: string): Promise<void> {
   const { contract, provider, wallet } = await connect();
-
-  const giftCardUtxo = await contract.getGiftCardUtxo(createTxHash);
-  if (giftCardUtxo === undefined) {
-    throw new Error(
-      `No gift-card UTxO (output with an inline datum) found in tx ${createTxHash}.`,
-    );
-  }
-
-  const built = await contract.redeemGiftCard(giftCardUtxo);
+  const address = await wallet.getChangeAddress();
+  if (await topupOnDevnet(provider, address, "10000")) console.log("Funded from the devnet faucet.");
+  const built = await contract.mintTestUsd(toMicro(amount));
   await built.sign();
   await built.submit();
-  const { txHash } = built;
-  await waitForTx(provider, txHash, await wallet.getChangeAddress());
+  await waitForTx(provider, built.txHash, address);
+  console.log(`Minted ${amount} tUSD (${testUsd().unit}).\n  tx: ${built.txHash}`);
+}
 
-  console.log("Gift card redeemed; assets released to your wallet.");
-  console.log(`  tx: ${txHash}`);
+async function create(ada: string, start: string, floor: string, minutes: string, minTranche = "10"): Promise<void> {
+  const { contract, provider, wallet } = await connect();
+  const address = await wallet.getChangeAddress();
+  if (await topupOnDevnet(provider, address, "10000")) console.log("Funded from the devnet faucet.");
+  const now = await contract.pricingTime();
+  const { built, lotId } = await contract.createLot(
+    {
+      sell: ADA,
+      buy: usdAsset(),
+      priceStart: toMicro(start),
+      priceFloor: toMicro(floor),
+      priceDenom: MICRO,
+      startTime: now,
+      endTime: now + Number(minutes) * 60_000,
+      minTranche: toMicro(minTranche),
+    },
+    toMicro(ada),
+  );
+  await built.sign();
+  await built.submit();
+  await waitForTx(provider, built.txHash, address);
+  console.log(`Lot opened: ${ada} ADA, ${start} → ${floor} tUSD/ADA over ${minutes} min.`);
+  console.log(`  lot id: ${lotId}\n  tx: ${built.txHash}`);
+}
+
+function describe(lot: Lot, now: number): string {
+  const d = lot.datum;
+  return [
+    `${d.lotId}`,
+    `  available: ${fromMicro(lot.available)} ADA, min tranche ${fromMicro(d.minTranche)}`,
+    `  price now: ${fromMicro(priceAt(d, now))} (from ${fromMicro(d.priceStart)} to ${fromMicro(d.priceFloor)} by ${new Date(d.endTime).toISOString()})`,
+    `  at: ${lot.utxo.input.txHash}#${lot.utxo.input.outputIndex}`,
+  ].join("\n");
+}
+
+async function listLots(): Promise<void> {
+  const { contract } = await connect();
+  const [lots, now] = await Promise.all([contract.listLots(), contract.pricingTime()]);
+  if (lots.length === 0) console.log("No open lots.");
+  for (const lot of lots) console.log(describe(lot, now));
+}
+
+async function requireLot(lotId: string) {
+  const ctx = await connect();
+  const lot = await ctx.contract.findLot(lotId);
+  if (!lot) throw new Error(`No open lot ${lotId}`);
+  return { ...ctx, lot };
+}
+
+async function fill(lotId: string, amount: string): Promise<void> {
+  const { contract, provider, wallet, lot } = await requireLot(lotId);
+  const qty = amount === "all" ? lot.available : toMicro(amount);
+  const { built, quote } = await contract.fill(lot, qty);
+  await built.sign();
+  await built.submit();
+  await waitForTx(provider, built.txHash, await wallet.getChangeAddress());
+  console.log(`Bought ${fromMicro(qty)} ADA at ${fromMicro(quote.price)} tUSD/ADA.`);
+  console.log(`  paid ${fromMicro(quote.payment)} tUSD to the seller + ${fromMicro(quote.fee)} fee`);
+  console.log(`  tx: ${built.txHash}`);
+}
+
+async function cancel(lotId: string): Promise<void> {
+  const { contract, provider, wallet, lot } = await requireLot(lotId);
+  const built = await contract.cancel(lot);
+  await built.sign();
+  await built.submit();
+  await waitForTx(provider, built.txHash, await wallet.getChangeAddress());
+  console.log(`Lot cancelled; ${fromMicro(lot.available)} ADA back to the seller.\n  tx: ${built.txHash}`);
 }
 
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
-
   switch (command) {
     case undefined:
     case "status":
-      await printStatus();
-      break;
-    case "settings-init": {
-      const delay = Number(args[0] ?? "0");
-      if (!Number.isSafeInteger(delay) || delay < 0) {
-        throw new Error("usage: settings-init [applyDelayMs]");
-      }
-      await settingsInit(delay);
-      break;
-    }
+      return printStatus();
+    case "settings-init":
+      return settingsInit(BigInt(args[0] ?? "25"), Number(args[1] ?? "0"));
     case "pause":
-      await setPaused(true);
-      break;
+      return changeSettings({ paused: true });
     case "unpause":
-      await setPaused(false);
-      break;
+      return changeSettings({ paused: false });
+    case "set-fee":
+      if (!args[0]) throw new Error("usage: set-fee <bps>");
+      return changeSettings({ feeBps: BigInt(args[0]) });
+    case "mint-usd":
+      if (!args[0]) throw new Error("usage: mint-usd <tUSD>");
+      return mintUsd(args[0]);
     case "create":
-      if (args.length < 2) {
-        throw new Error("usage: create <tokenName> <lovelace>");
-      }
-      await create(args[0]!, args[1]!);
-      break;
-    case "redeem":
-      if (args.length < 1) {
-        throw new Error("usage: redeem <createTxHash>");
-      }
-      await redeem(args[0]!);
-      break;
+      if (args.length < 4) throw new Error("usage: create <ADA> <startPrice> <floorPrice> <minutes> [minTrancheADA]");
+      return create(args[0]!, args[1]!, args[2]!, args[3]!, args[4]);
+    case "lots":
+      return listLots();
+    case "fill":
+      if (args.length < 2) throw new Error("usage: fill <lotId> <ADA|all>");
+      return fill(args[0]!, args[1]!);
+    case "cancel":
+      if (!args[0]) throw new Error("usage: cancel <lotId>");
+      return cancel(args[0]);
     default:
       throw new Error(
-        `Unknown command "${command}". ` +
-          "Use: status | settings-init | pause | unpause | create | redeem",
+        `Unknown command "${command}". Use: status | settings-init | pause | unpause | set-fee | mint-usd | create | lots | fill | cancel`,
       );
   }
 }
 
-main().catch((err) => {
-  console.error(err instanceof Error ? err.message : err);
-  process.exit(1);
-});
+// Only run when executed directly (the tests import the helpers above).
+if (process.argv[1] && /cli\.(ts|js)$/.test(process.argv[1])) {
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
+}
