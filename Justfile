@@ -33,6 +33,16 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- Frontend (Vite + React) ---
+# Builds the off-chain library, installs the frontend's dependencies if needed
+# and starts the dev server. See frontend/README.md for the provider key and
+# deployments/preprod.json.
+#
+# Run the Glide web app (preprod) on http://localhost:5173
+frontend:
+    @echo '{{BOLD + CYAN}}▶ frontend · dev server · Vite{{NORMAL}}'
+    @just -f frontend/Justfile dev
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'
