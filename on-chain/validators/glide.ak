@@ -838,3 +838,19 @@ test prop_seller_never_gets_less_than_floor(
 ) {
   payment_for(amount, price_at(datum(), now), 1_000_000) * 1_000_000 >= amount * 400_000
 }
+
+// ---- off-chain parity ----
+
+// The same names off-chain/src/glide.ts `beaconName` computes, so the off-chain
+// code can pick the beacon name before it builds the transaction.
+test beacon_name_matches_off_chain() {
+  and {
+    beacon_name(mock_output_reference(7)) == #"9078c05136a35575f3e6a1fe01ea555764f2e03b228fffddae73dfdc",
+    beacon_name(
+      OutputReference {
+        transaction_id: #"abababababababababababababababababababababababababababababababab",
+        output_index: 300,
+      },
+    ) == #"a0c7a793fbab5aabe3d51480dc113745583bedebd0a9bbb976ba0a49",
+  }
+}
