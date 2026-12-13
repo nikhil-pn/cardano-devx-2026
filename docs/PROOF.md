@@ -51,13 +51,23 @@ until 16 Dec 2026, so you can buy from it yourself.
 
 ## New features
 
-<!-- Rows for the routed multi-lot buy and the smart-wallet (treasury) seller
-     go here once their preprod txs are final. Same columns as above. -->
+The routed buy and the treasury seller, on the same deployment.
 
 | # | Step | What it proves | Tx |
 |---|---|---|---|
-| 9 | _routed buy across several lots in one tx_ | _to be filled_ | _pending_ |
-| 10 | _lot opened by a contracts-library smart wallet (treasury seller)_ | _to be filled_ | _pending_ |
+| 9 | Seller opens a 60 ADA lot, 0.78 → 0.70 over 3 days | Create (a second seller lot for the route) | [`c205ac11…831db9dd`](https://preprod.cardanoscan.io/transaction/c205ac11964dc0362fb151108b016e4dcd25e02499d4f94ef0a19c98831db9dd) |
+| 10 | Seller opens an 80 ADA lot, 0.82 → 0.72 over 3 days | Create | [`e6e006cc…679ca8d2`](https://preprod.cardanoscan.io/transaction/e6e006cc5a1004b2f6dc2113f1c72c73b1129a512a4d2649a325e01a679ca8d2) |
+| 11 | Buyer buys 120 ADA across two lots in **one** transaction | Routed buy: two Fill spends, each paid through its own tagged seller and fee outputs; the 60 ADA lot is bought out (beacon burned), lot A keeps 390 ADA; average 0.7893 tUSD/ADA | [`88dbc2bc…c6e9123c`](https://preprod.cardanoscan.io/transaction/88dbc2bc53065122385ccb07aac8edf91b259b4c095e085baabdeac2c6e9123c) |
+| 12 | Operator launches the treasury's M-of-N config Settings | contracts-library Smart Wallet setup | [`ee21b454…18c65d77`](https://preprod.cardanoscan.io/transaction/ee21b454ac16cfe8c85325aa98e1dce202b461ae8ba85c074a158c6d18c65d77) |
+| 13 | Mint the treasury Smart Wallet and register its spender scripts | Spending limit (150 ADA per spend) and spending window (3 min) | [`56978af9…ba0115a0`](https://preprod.cardanoscan.io/transaction/56978af9e1491836fe8e362a3c1fdf2e2bb2355191e1cc4384a8461fba0115a0) |
+| 14 | Deposit 300 ADA into the treasury |  | [`c2785ce3…d843d933`](https://preprod.cardanoscan.io/transaction/c2785ce392b45d11c1a79341c5b8bba5994737bfba1fbee530060491d843d933) |
+| 15 | **Treasury opens a lot**: 100 ADA, 0.80 → 0.60 over 3 days | Script seller: the smart wallet's spending-window script authorises through withdraw-0, so the members signed | [`51c8ef51…85d31329`](https://preprod.cardanoscan.io/transaction/51c8ef5121ce2719919192e0a3cc40544ddc69d4b6dcd530f39adff085d31329) |
+| 16 | Another key buys 20 ADA from the treasury's lot | Fill of a script seller's lot; 15.99918 tUSD paid to the payout | [`2a3f4aef…ecc9e111`](https://preprod.cardanoscan.io/transaction/2a3f4aef39fa9ab550d40416eb0a64c42e898d8745072599ca6a6c55ecc9e111) |
+| 17 | Treasury opens a 20 ADA lot |  | [`5070cae4…239460a1`](https://preprod.cardanoscan.io/transaction/5070cae453fce52b944e706c54d0377a83ccb1aaea184842d15f0e42239460a1) |
+| 18 | **Treasury cancels** that lot | Script seller cancel; beacon burned | [`c56b61ef…96be9080`](https://preprod.cardanoscan.io/transaction/c56b61ef5f2480ab70b0572acf86a1e9e99062b8c59755e746922cc796be9080) |
+| 19 | Proceeds deposited back into the treasury | 23 ADA and 15.99918 tUSD | [`b0d01073…e98de7df`](https://preprod.cardanoscan.io/transaction/b0d01073ae265fd66d947f98575e2c84fe5eb87b7c841ce43cbfb713e98de7df) |
+
+Treasury Smart Wallet: `addr_test1wphtfru84zxlu9alx3r52rvawazjm4lxxmy3wghqjmjdfscnzgadr` (script hash `6eb48f87a88dfe17bf3447450d9d77452dd7e636c91722e096e4d4c3`); the Glide seller credential is its spending-window script `6e95b2ef8f5799abca18662e72b6bbdd29cf1c7952f78e2b76749ea4`. Full record: [`deployments/preprod-treasury.json`](../deployments/preprod-treasury.json).
 
 ## Verify it yourself
 
