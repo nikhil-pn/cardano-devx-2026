@@ -1,0 +1,19 @@
+{
+  "configSeed": {
+    "txHash": "930e5b51cb378a45be696ca5efba1741c6099b63c2eb0fa24cfc3ab577b871d6",
+    "outputIndex": 1
+  },
+  "adminKeyHash": "d5762b35334171839b67da1fd1d8ccf4691f759e754da8fb364902a0",
+  "members": [
+    "d5762b35334171839b67da1fd1d8ccf4691f759e754da8fb364902a0"
+  ],
+  "threshold": 1,
+  "walletTokenName": "7472656173757279",
+  "windowMs": 180000,
+  "limitLovelace": "150000000",
+  "configApplyDelay": 3600000,
+  "walletSeed": {
+    "txHash": "fa16ac68323a4bf8ee8fb22546c3c4fbd6f2cfd37fe56a4e1654c047f5097aff",
+    "outputIndex": 1
+  }
+}

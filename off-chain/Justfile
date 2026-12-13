@@ -68,9 +68,54 @@ publish: _install
 fill lot_id ada: _install
     npx tsx src/cli.ts fill {{lot_id}} {{ada}}
 
+# Buy <ada> ADA across the cheapest open lots in ONE transaction, optionally
+# only where the price is at or below <max_price> tUSD/ADA. Prints the route
+# first. Use `npx tsx src/cli.ts route <ada> [max] --dry` to only plan it.
+route ada max_price="": _install
+    npx tsx src/cli.ts route {{ada}} {{max_price}}
+
+# Benchmark: how many lots ONE routed-buy transaction can fill before the tx
+# size / ex-unit limits. Needs a running devnet (`just -f ../devnet/Justfile dev`).
+# Writes ../docs/BENCHMARK.md and ../docs/bench-route.json.
+bench-route lots="40": _install
+    @npm run --silent bundle-blueprint
+    BENCH_LOTS={{lots}} npx tsx scripts/bench-route.ts
+
 # Cancel your lot <lot_id>: everything left comes back, beacon burned.
 cancel lot_id: _install
     npx tsx src/cli.ts cancel {{lot_id}}
 
 clean:
     @rm -rf node_modules dist
+
+# Treasury (smart wallet seller)
+# A contracts-library Smart Wallet sells ADA through Glide. The wallet in
+# MNEMONIC is its admin, single member and fee payer. See src/treasury.ts.
+
+# Launch the treasury: M-of-N config Settings + smart wallet (cooldown minutes, per-spend ADA limit).
+treasury-init window_min="3" limit_ada="150": _install
+    npx tsx src/treasury-cli.ts init {{window_min}} {{limit_ada}}
+
+# Show the treasury's scripts, holdings and open lots.
+treasury-status: _install
+    npx tsx src/treasury-cli.ts status
+
+# Deposit <ada> ADA (and optionally <tusd> tUSD) into the treasury.
+treasury-deposit ada tusd="": _install
+    npx tsx src/treasury-cli.ts deposit {{ada}} {{tusd}}
+
+# The treasury opens a lot selling <ada> ADA for tUSD (waits for its spending window).
+treasury-create ada start floor minutes min_tranche="10": _install
+    npx tsx src/treasury-cli.ts create {{ada}} {{start}} {{floor}} {{minutes}} {{min_tranche}}
+
+# The treasury cancels its lot <lot_id> (waits for its spending window).
+treasury-cancel lot_id: _install
+    npx tsx src/treasury-cli.ts cancel {{lot_id}}
+
+# Try to break it: build an honest fill of the live preprod lot and 15 attacks
+# on it, and ask a preprod node (through the provider's evaluate endpoint)
+# whether the Glide validator accepts each. Nothing is signed or sent.
+# Writes ../docs/break-it.json. BREAK_IT_PAYER picks the address that would pay.
+break-it: _install
+    @npm run --silent bundle-blueprint
+    npx tsx scripts/break-it.ts
