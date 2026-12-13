@@ -10,6 +10,7 @@ transaction. It replaced the scaffold's gift-card example. Read these first:
   in the same change as any validator or transaction change.
 - [`JUDGE.md`](JUDGE.md) and [`docs/PROOF.md`](docs/PROOF.md): what is deployed on preprod and the evidence.
 - [`docs/SECURITY.md`](docs/SECURITY.md): the 56 attacks, the self-review findings and the operator's powers.
+- [`hosting/`](hosting/README.md): how https://glide.exprmnts.fun is built (static app + a read/evaluate/submit forwarder). Explainer video: https://youtu.be/stwbIUHGoTc.
 
 **Do not change `on-chain/validators/glide.ak` without redeploying.** The preprod deployment
 (`deployments/preprod.json`, script hash `d10f4377…3e91`, v3; v2 `79712650…3f50` is kept under `previous`) is pinned to its current hash; tests in
