@@ -1,0 +1,41 @@
+name: ci
+
+# Runs on every push: the Aiken checks, the off-chain unit tests and the
+# frontend build. The Yaci DevKit end-to-end test needs Docker and about
+# eight minutes, so it runs locally with `just test` (see README, Tests).
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+
+      - uses: extractions/setup-just@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: On-chain checks (Aiken)
+        run: just -f on-chain/Justfile test
+
+      - name: Build the blueprint
+        run: just -f on-chain/Justfile build
+
+      - name: Off-chain unit tests (Vitest)
+        run: just -f off-chain/Justfile test
+
+      - name: Off-chain build
+        run: just -f off-chain/Justfile build
+
+      - name: Frontend type-check and build
+        working-directory: frontend
+        run: npm ci --no-fund --no-audit && npm run build
