@@ -167,6 +167,13 @@ did about each.
 | A Smart Wallet seller (the treasury) is authorised through a stateless withdrawal, so the spending-window check runs only if the withdrawal is in the transaction; Glide calls `is_authorized`, which requires it | Informational | Covered by `attacks.g06_create_for_script_seller_without_withdrawal`; documented in [spec/glide.md](../spec/glide.md) |
 | One lot is one UTxO, so two buyers in the same block contend and one transaction fails | Known limit | Not a bug: nothing is lost and the loser rebuilds. The routed buy spreads a large order over several lots ([BENCHMARK.md](BENCHMARK.md)) |
 
+Reported upstream: the library's stateless delegated spenders (for example `lovelace_spending_limit`) also pass
+their withdraw-0 inside a permissionless `Deposit`, so a contract that treats "this script ran" as "the wallet
+approved" can be satisfied by anyone. Glide uses the stateful `spending_window` script as the treasury's seller
+for this reason. Filed as
+[contracts-library #150](https://github.com/input-output-hk/contracts-library/issues/150).
+
+
 ## Operator powers
 
 The operator is whoever can update the contracts-library Settings UTxO. On
