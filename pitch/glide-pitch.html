@@ -4,63 +4,90 @@
 <meta charset="utf-8">
 <title>Glide: pitch</title>
 <style>
+  @font-face { font-family: "Geist"; src: url("../frontend/src/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Geist Mono"; src: url("../frontend/src/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Geist Pixel Square"; src: url("../frontend/src/fonts/GeistPixel-Square.woff2") format("woff2"); }
+  @font-face { font-family: "Geist Pixel Line"; src: url("../frontend/src/fonts/GeistPixel-Line.woff2") format("woff2"); }
+  @font-face { font-family: "Geist Pixel Grid"; src: url("../frontend/src/fonts/GeistPixel-Grid.woff2") format("woff2"); }
+  :root { --bg:#0F1014; --sunken:#0A0B10; --panel:#1B1C23; --surface:#292A30; --ink:#EDEDED; --muted:#9A9AA2;
+    --line:rgba(255,255,255,.08); --rim:rgba(255,255,255,.16); --data:#10B981; --data-deep:#047857; --lime:#ADFA1B; --down:#F87171; }
   @page { size: 1280px 720px; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: "DejaVu Sans", Arial, sans-serif; color: #e6edf3; background: #0d1117; }
-  .slide { width: 1280px; height: 720px; padding: 64px 80px; position: relative; page-break-after: always; overflow: hidden; background: #0d1117; }
+  body { font-family: "Geist", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  .slide { width: 1280px; height: 720px; padding: 60px 80px 0; position: relative; page-break-after: always; overflow: hidden;
+    background: radial-gradient(1200px 500px at 85% -10%, rgba(16,185,129,.07), transparent 60%), var(--bg); }
   .slide:last-child { page-break-after: auto; }
-  .kicker { font-family: "DejaVu Sans Mono", monospace; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: #34d399; margin-bottom: 18px; }
-  h1 { font-size: 64px; line-height: 1.05; font-weight: 700; margin-bottom: 24px; }
-  h2 { font-size: 40px; line-height: 1.15; font-weight: 700; margin-bottom: 28px; }
-  p, li { font-size: 22px; line-height: 1.5; color: #c9d1d9; }
+  .slide::before { content:""; position:absolute; left:80px; right:80px; top:28px; height:22px; display:flex;
+    background: none; }
+  .bar { position:absolute; left:80px; right:80px; top:22px; display:flex; justify-content:space-between; align-items:center;
+    font-family:"Geist Mono", monospace; font-size:12px; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); }
+  .bar .mark { display:flex; align-items:center; gap:10px; color:var(--ink); text-transform:none; letter-spacing:0; font-size:15px; }
+  .kicker { font-family: "Geist Pixel Square", "Geist Mono", monospace; font-size: 14px; letter-spacing: 1.6px; text-transform: uppercase;
+    color: var(--data); margin: 26px 0 16px; }
+  h1 { font-family: "Geist Pixel Line", "Geist Mono", monospace; font-size: 76px; line-height: 1.04; font-weight: 400; letter-spacing:-1.5px; margin-bottom: 22px; }
+  h1 b, h2 b { font-family: "Geist Pixel Square", "Geist Mono", monospace; font-weight: 400; color: #fff; }
+  h2 { font-family: "Geist Pixel Line", "Geist Mono", monospace; font-size: 44px; line-height: 1.12; font-weight: 400; letter-spacing:-.6px; margin-bottom: 26px; }
+  p, li { font-family: "Geist Mono", monospace; font-size: 19px; line-height: 1.55; color: #C9C9CF; }
   ul { list-style: none; }
-  li { padding-left: 26px; position: relative; margin-bottom: 12px; }
-  li::before { content: ""; position: absolute; left: 0; top: 13px; width: 10px; height: 10px; border-radius: 2px; background: #34d399; }
-  .muted { color: #8b949e; }
-  .accent { color: #34d399; }
-  .warn { color: #fbbf24; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
-  .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 24px 26px; }
-  .card h3 { font-size: 22px; margin-bottom: 10px; color: #e6edf3; }
-  .card p { font-size: 18px; line-height: 1.45; }
-  .big { font-family: "DejaVu Sans Mono", monospace; font-size: 54px; font-weight: 700; color: #e6edf3; }
-  .big.red { color: #f87171; }
-  .label { font-size: 16px; color: #8b949e; margin-top: 6px; }
-  .foot { position: absolute; left: 80px; right: 80px; bottom: 32px; font-size: 13px; color: #6e7681; display: flex; justify-content: space-between; }
-  table { width: 100%; border-collapse: collapse; font-size: 19px; }
-  th { text-align: left; color: #8b949e; font-weight: 400; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; padding: 8px 12px; border-bottom: 1px solid #30363d; }
-  td { padding: 12px; border-bottom: 1px solid #21262d; color: #c9d1d9; }
-  td.num { font-family: "DejaVu Sans Mono", monospace; text-align: right; }
-  th.num { text-align: right; }
-  .mono { font-family: "DejaVu Sans Mono", monospace; }
-  svg text { font-family: "DejaVu Sans Mono", monospace; }
+  li { padding-left: 30px; position: relative; margin-bottom: 10px; }
+  li::before { content: "--"; position: absolute; left: 0; top: 0; color: var(--muted); }
+  .muted { color: var(--muted); }
+  .accent { color: var(--data); }
+  .warn { color: var(--lime); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+  .card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0)) , var(--panel);
+    border: 1px solid var(--rim); border-radius: 18px; padding: 22px 24px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 0 0 4px rgba(255,255,255,.025), 0 18px 40px -24px rgba(0,0,0,.8); }
+  .card h3 { font-family:"Geist Pixel Square","Geist Mono",monospace; font-weight:400; font-size: 17px; letter-spacing:.6px; text-transform:uppercase; margin-bottom: 10px; color: var(--ink); }
+  .card p { font-size: 16px; line-height: 1.5; }
+  .big { font-family: "Geist Mono", monospace; font-size: 52px; font-weight: 600; color: #fff; letter-spacing:-1px; }
+  .big.red { color: var(--down); }
+  .label { font-family:"Geist Mono",monospace; font-size: 13px; color: var(--muted); margin-top: 6px; text-transform:uppercase; letter-spacing:1px; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; }
+  .foot .dither { position:absolute; inset:0 0 28px 0; opacity:.55;
+    background-image: radial-gradient(rgba(255,255,255,.55) .7px, transparent .8px); background-size: 4px 4px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+  .foot .row { position:absolute; left:80px; right:80px; bottom:8px; display:flex; justify-content:space-between;
+    font-family:"Geist Mono",monospace; font-size: 12px; letter-spacing:1px; text-transform:uppercase; color: #6E6E76; }
+  table { width: 100%; border-collapse: collapse; font-family:"Geist Mono",monospace; font-size: 17px; }
+  th { text-align: left; color: var(--muted); font-weight: 400; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; padding: 8px 12px; border-bottom: 1px solid var(--rim); }
+  td { padding: 11px 12px; border-bottom: 1px solid var(--line); color: #D4D4D8; }
+  td.num { text-align: right; } th.num { text-align: right; }
+  .mono { font-family: "Geist Mono", monospace; }
+  .chip { display:inline-block; font-family:"Geist Pixel Square","Geist Mono",monospace; font-size:12px; letter-spacing:1px; text-transform:uppercase;
+    border:1px solid var(--rim); border-radius:6px; padding:4px 8px; color:var(--muted); margin-right:8px; }
+  .chip.live { color: var(--data); border-color: rgba(16,185,129,.5); }
+  svg text { font-family: "Geist Mono", monospace; }
 </style>
 </head>
 <body>
 
 <!-- 1. Title -->
 <section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 01</span></div>
   <div class="kicker">Cardano DevEx Hackathon 2026 · Team Exprmnts</div>
   <h1>Glide<br><span class="muted" style="font-size:44px;font-weight:400">Sell a big block of ADA without crashing the price.</span></h1>
   <p style="max-width:900px;margin-top:20px">A Dutch-auction block desk on Cardano. The asking price starts high and slides down to the
     seller's floor. Anyone buys any slice at the current price, and the seller is paid in the same transaction.
     No pool, no price impact, no backend.</p>
   <svg width="1120" height="200" viewBox="0 0 1120 200" style="margin-top:34px">
-    <line x1="0" y1="180" x2="1120" y2="180" stroke="#30363d"/>
-    <polyline points="0,30 820,150 1120,150" fill="none" stroke="#34d399" stroke-width="4"/>
-    <circle cx="300" cy="74" r="8" fill="#fbbf24"/><circle cx="520" cy="106" r="8" fill="#fbbf24"/><circle cx="700" cy="132" r="8" fill="#fbbf24"/>
-    <text x="0" y="20" fill="#8b949e" font-size="15">start price</text>
-    <text x="900" y="140" fill="#8b949e" font-size="15">floor</text>
-    <text x="312" y="68" fill="#fbbf24" font-size="15">buyer A</text>
-    <text x="532" y="100" fill="#fbbf24" font-size="15">buyer B</text>
-    <text x="712" y="126" fill="#fbbf24" font-size="15">buyer C</text>
+    <line x1="0" y1="180" x2="1120" y2="180" stroke="rgba(255,255,255,.16)"/>
+    <polyline points="0,30 820,150 1120,150" fill="none" stroke="#10B981" stroke-width="4"/>
+    <circle cx="300" cy="74" r="8" fill="#ADFA1B"/><circle cx="520" cy="106" r="8" fill="#ADFA1B"/><circle cx="700" cy="132" r="8" fill="#ADFA1B"/>
+    <text x="0" y="20" fill="#9A9AA2" font-size="15">start price</text>
+    <text x="900" y="140" fill="#9A9AA2" font-size="15">floor</text>
+    <text x="312" y="68" fill="#ADFA1B" font-size="15">buyer A</text>
+    <text x="532" y="100" fill="#ADFA1B" font-size="15">buyer B</text>
+    <text x="712" y="126" fill="#ADFA1B" font-size="15">buyer C</text>
   </svg>
-  <div class="foot"><span>github.com/nikhil-pn/cardano-devx-2026</span><span>Nikhil P N</span></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>github.com/nikhil-pn/cardano-devx-2026</span><span>Nikhil P N</span></div></div>
 </section>
 
 <!-- 2. Problem -->
 <section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 02</span></div>
   <div class="kicker">The problem</div>
   <h2>Cardano's stablecoin pools are too thin for a large sale.</h2>
   <div class="grid3" style="margin-top:20px">
@@ -73,11 +100,12 @@
     <li>Splitting by hand is slow and leaks intent. OTC desks want $100k+ minimums and a counterparty you trust.</li>
     <li>The sellers who most need to sell steadily: treasury-funded teams paying in fiat, DAOs, projects, large holders.</li>
   </ul>
-  <div class="foot"><span>Sources: cointelegraph.com 2025-11-17 · defillama.com</span><span>2</span></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Sources: cointelegraph.com 2025-11-17 · defillama.com</span><span>2</span></div></div>
 </section>
 
 <!-- 3. How it works -->
 <section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 03</span></div>
   <div class="kicker">How Glide works</div>
   <h2>Let buyers come to the price, instead of crossing a thin pool.</h2>
   <div class="grid2">
@@ -96,11 +124,12 @@
       </ul>
     </div>
   </div>
-  <div class="foot"><span>Spec: spec/glide.md</span><span>3</span></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Spec: spec/glide.md</span><span>3</span></div></div>
 </section>
 
 <!-- 4. Security -->
 <section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 04</span></div>
   <div class="kicker">Security</div>
   <h2>Every rule is checked on-chain and tested.</h2>
   <div class="grid3">
@@ -111,11 +140,12 @@
     <div class="card"><h3>No junk in the lot</h3><p>The continuing lot keeps the same address and datum, and only ADA, the sold asset and its beacon.</p></div>
     <div class="card"><h3>Tested</h3><p>51 Aiken unit and property tests, off-chain unit tests, and a devnet end-to-end run in <span class="mono">just test</span>.</p></div>
   </div>
-  <div class="foot"><span>Not audited yet: an audit comes before mainnet</span><span>4</span></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Not audited yet: an audit comes before mainnet</span><span>4</span></div></div>
 </section>
 
 <!-- 5. Built on -->
 <section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 05</span></div>
   <div class="kicker">Built on the toolkit</div>
   <h2>cardano-init + ContractsLibrary, end to end.</h2>
   <table>
@@ -127,11 +157,12 @@
     <tr><td>@contracts-library/meshjs</td><td>Settings launch, propose and apply from the CLI and the tests</td></tr>
     <tr><td>Yaci DevKit</td><td>Devnet end-to-end: open, partial fill, pause, cancel, unpause, final fill</td></tr>
   </table>
-  <div class="foot"><span>Aiken v1.1 · MeshJS 2 · React + Vite frontend (just frontend)</span><span>5</span></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Aiken v1.1 · MeshJS 2 · React + Vite frontend (just frontend)</span><span>5</span></div></div>
 </section>
 
 <!-- 6. Market -->
 <section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 06</span></div>
   <div class="kicker">Who uses it</div>
   <h2>Two sides that already exist.</h2>
   <div class="grid2">
@@ -154,11 +185,12 @@
   </div>
   <p style="margin-top:32px">In June 2025 a proposal to convert ≈ $100M of treasury ADA to stablecoins named OTC or a 30–90 day TWAP as the options.
     <span class="accent">Glide is that TWAP, on-chain, with no counterparty to trust.</span></p>
-  <div class="foot"><span>Sources: bitcoinist 2025-08-19 · cardanofoundation.org · theblock.co 2025-06-13</span><span>6</span></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Sources: bitcoinist 2025-08-19 · cardanofoundation.org · theblock.co 2025-06-13</span><span>6</span></div></div>
 </section>
 
 <!-- 7. Business model -->
 <section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 07</span></div>
   <div class="kicker">Business model</div>
   <h2>A 0.25% fee on every fill, paid by the buyer.</h2>
   <table>
@@ -173,11 +205,12 @@
     <li>Priced next to Minswap (0.3% + 2 ADA per swap) and far below what a thin pool costs a large seller.</li>
     <li class="warn">These are scenarios, not forecasts. The limit is the buy side: Cardano's stablecoin float is ≈ $55.6M.</li>
   </ul>
-  <div class="foot"><span>Sources: DefiLlama (volume, stablecoins) · cryptoticker 2026-10 (treasury flows) · Minswap fee via coinmarketcap</span><span>7</span></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Sources: DefiLlama (volume, stablecoins) · cryptoticker 2026-10 (treasury flows) · Minswap fee via coinmarketcap</span><span>7</span></div></div>
 </section>
 
 <!-- 8. Roadmap -->
 <section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 08</span></div>
   <div class="kicker">Roadmap</div>
   <h2>From preprod to mainnet.</h2>
   <div class="grid2">
@@ -193,7 +226,7 @@
     </ul>
   </div>
   <p style="margin-top:40px" class="muted">Team Exprmnts · Nikhil P N · github.com/nikhil-pn/cardano-devx-2026</p>
-  <div class="foot"><span>Glide is test software on a test network; the contracts are not audited.</span><span>8</span></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Glide is test software on a test network; the contracts are not audited.</span><span>8</span></div></div>
 </section>
 
 </body>
