@@ -36,12 +36,12 @@ and committed their work.
 | Part | How it was checked | Where |
 |---|---|---|
 | Validator rules | Aiken unit and property tests for every rule in the spec | `on-chain/validators/glide.ak` |
-| Attacks | 54 attacks, each a test that must fail beside a control that passes; the blueprint hash was compared before and after, unchanged | `on-chain/validators/attacks.ak`, [SECURITY.md](docs/SECURITY.md) |
-| Live attacks | an honest fill and 15 attacks evaluated by a preprod node against the real validator | `just -f off-chain/Justfile break-it`, [`docs/break-it.json`](docs/break-it.json) |
+| Attacks | 56 attacks, each a test that must fail beside a control that passes. An independent review agent read the validator and found the reference-script gap; the two new tests were run against the old validator first (they got through) and then the fix (refused), and v3 was redeployed | `on-chain/validators/attacks.ak`, [SECURITY.md](docs/SECURITY.md) |
+| Live attacks | an honest fill and 16 attacks evaluated by a preprod node against the real validator | `just -f off-chain/Justfile break-it`, [`docs/break-it.json`](docs/break-it.json) |
 | Off-chain maths | the TypeScript price and fee maths matched against the Aiken tests number for number | `off-chain/src/glide.test.ts` |
 | Whole lifecycle | a devnet run: launch Settings, open, buy, pause (buy refused, cancel allowed), unpause, routed buy across three lots, close | `off-chain/src/glide.integration.test.ts`, `just test` |
 | Benchmark | routes of growing size built and evaluated until they hit the ledger's limits; the largest of each kind submitted | [BENCHMARK.md](docs/BENCHMARK.md) |
-| On chain | 19 preprod transactions with four separate sellers and buyers; each hash re-checked on Koios | [PROOF.md](docs/PROOF.md) |
+| On chain | 8 transactions on v3 and 19 on v2, with four separate sellers and buyers; each hash re-checked on Koios | [PROOF.md](docs/PROOF.md) |
 | App | headless Chrome screenshots at desktop and phone width after each change, read by eye; the attack panel clicked through | `docs/images/` |
 | Every push | CI: Aiken checks, off-chain unit tests, frontend build | `.github/workflows/ci.yml` |
 

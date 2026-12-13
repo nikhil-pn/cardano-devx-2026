@@ -31,14 +31,15 @@ paid in the same transaction.
 |---|---|
 | `cardano-init` project, `just build` and `just test` pass | CI badge in the [README](README.md); last full run in [README: Tests](README.md#tests) |
 | Deployed to preprod, addresses recorded | [`deployments/preprod.json`](deployments/preprod.json), [`deployments/preprod-treasury.json`](deployments/preprod-treasury.json) |
-| Lifecycle with separate wallets | 19 transactions with operator, seller, buyer and a treasury Smart Wallet: [docs/PROOF.md](docs/PROOF.md) |
+| Lifecycle with separate wallets | On v3 (current): 8 transactions with operator, seller, buyer and a treasury Smart Wallet; plus 19 on v2, kept as history: [docs/PROOF.md](docs/PROOF.md) |
 | Hosted frontend | https://glide.exprmnts.fun (landing, market, buy, buy across lots, sell, my lots, faucet, try to break it) |
 | Spec, pitch | [`spec/glide.md`](spec/glide.md), [`pitch/Glide-pitch.pdf`](pitch/Glide-pitch.pdf) |
 
 ## Security
 
-- **54 attacks**, each an Aiken test that must fail, each beside a control that passes: [docs/SECURITY.md](docs/SECURITY.md).
-- **15 attacks run live** against the preprod node from the app (*Try to break it*) and from `just -f off-chain/Justfile break-it`: honest buy accepted, all 15 refused ([`docs/break-it.json`](docs/break-it.json)).
+- **56 attacks**, each an Aiken test that must fail, each beside a control that passes: [docs/SECURITY.md](docs/SECURITY.md).
+- **We reviewed our own deployment and fixed what we found.** A buyer could hang a reference script on a lot to make later fills dearer (griefing, no funds at risk). v3 refuses it, was redeployed, and the whole proof was re-run on v3. The [self-review findings](docs/SECURITY.md#self-review-findings) table lists each finding and its status.
+- **16 attacks run live** against the preprod node from the app (*Try to break it*) and from `just -f off-chain/Justfile break-it`: honest buy accepted, all 16 refused ([`docs/break-it.json`](docs/break-it.json)).
 - **Double satisfaction:** a payment counts only for the lot whose out-ref it carries; "one payment for two lots" is refused live and in the suite.
 - **The operator's powers are bounded:** the fee is capped at 1% on chain, Settings changes wait one hour (propose → apply), and pause never blocks a cancel, because `Cancel` does not read Settings.
 - **Smart-wallet sellers:** the wallet's stateless spenders approve any transaction that spends the wallet UTxO, including a permissionless deposit, so using one as a seller would let anyone cancel a treasury's lot and take the ADA. Glide uses the stateful spending-window script instead ([spec](spec/glide.md#threat-model-and-limits)).

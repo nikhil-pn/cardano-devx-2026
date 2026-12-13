@@ -10,22 +10,22 @@ A Dutch-auction block desk on Cardano. The price starts high and falls to the se
 anyone buys any slice at the price of the moment, and the seller is paid in the same transaction.<br />
 No pool, so a big sale does not crash the price. The seller can always take the rest back, even while the protocol is paused.
 
-**[Open the app](https://glide.exprmnts.fun)** · [For judges: one page](JUDGE.md) · [On-chain proof](docs/PROOF.md) · [Security and 54 attacks](docs/SECURITY.md) · [Benchmark](docs/BENCHMARK.md) · [Spec](spec/glide.md) · [Pitch deck](pitch/Glide-pitch.pdf)
+**[Open the app](https://glide.exprmnts.fun)** · [For judges: one page](JUDGE.md) · [On-chain proof](docs/PROOF.md) · [Security and 56 attacks](docs/SECURITY.md) · [Benchmark](docs/BENCHMARK.md) · [Spec](spec/glide.md) · [Pitch deck](pitch/Glide-pitch.pdf)
 
 [![ci](https://github.com/nikhil-pn/cardano-devx-2026/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nikhil-pn/cardano-devx-2026/actions/workflows/ci.yml)
 [![Cardano preprod](https://img.shields.io/badge/Cardano-preprod_live-0033ad)](docs/PROOF.md)
-[![Aiken checks](https://img.shields.io/badge/aiken-576_checks_·_0_errors-2ea44f)](on-chain/)
-[![Attacks](https://img.shields.io/badge/attacks-54_tested_·_0_passed-2ea44f)](docs/SECURITY.md)
+[![Aiken checks](https://img.shields.io/badge/aiken-578_checks_·_0_errors-2ea44f)](on-chain/)
+[![Attacks](https://img.shields.io/badge/attacks-56_tested_·_0_passed-2ea44f)](docs/SECURITY.md)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 </div>
 
 > [!IMPORTANT]
 > **For judges, in one minute** ([JUDGE.md](JUDGE.md) has each criterion with its evidence):
-> - **Live on preprod with three separate wallets** (operator, seller, buyer) and a fourth seller that is a **contracts-library Smart Wallet treasury**: 19 transactions, all in [PROOF.md](docs/PROOF.md).
+> - **Live on preprod with three separate wallets** (operator, seller, buyer) and a fourth seller that is a **contracts-library Smart Wallet treasury**. Glide is on its **third deployment (v3)**, after our own review found and fixed a griefing gap; the full proof was re-run on v3 (8 transactions, plus 19 on v2 kept as history) in [PROOF.md](docs/PROOF.md).
 > - **One transaction buys across many lots**, cheapest first: up to **16 buy-outs or 12 partial fills** per transaction ([benchmark](docs/BENCHMARK.md)). Every payment carries its lot's out-ref, so one payment can never count for two lots.
-> - **Try to break it, live:** the app builds an honest buy of the live lot plus **15 attacks** and asks a preprod node to run the real validator. The honest buy passes; all 15 are refused. Nothing is signed or sent.
-> - **54 attacks** in the Aiken suite, each one a test that must fail ([SECURITY.md](docs/SECURITY.md)); 576 checks, 0 errors; CI on every push.
+> - **Try to break it, live:** the app builds an honest buy of the live lot plus **16 attacks** and asks a preprod node to run the real validator. The honest buy passes; all 16 are refused. Nothing is signed or sent.
+> - **56 attacks** in the Aiken suite, each one a test that must fail ([SECURITY.md](docs/SECURITY.md)); 578 checks, 0 errors; CI on every push. A [self-review findings](docs/SECURITY.md#self-review-findings) table lists what we found in our own code and what we fixed.
 > - **Built on the toolkit:** `cardano-init` scaffold, contracts-library **Settings** (pause, fee, fee address, 1 h apply delay), **`vesting/linear`** for the price curve, **`authorization`** for key or script sellers, and the **Smart Wallet** as a treasury seller.
 
 ![Glide's market: the live best-priced lot beside "Buy ADA in blocks, at a price that slides."](docs/images/market.jpg)
@@ -53,7 +53,7 @@ No pool, so a big sale does not crash the price. The seller can always take the 
 ## Try it
 
 1. Open **https://glide.exprmnts.fun** and paste a free preprod key from [Demeter](https://demeter.run) (Blockfrost-compatible; it stays in your browser). The live lots load.
-2. Press **Run the attacks** under *Try to break it*: 15 attacks against the live lot, each refused by a preprod node. No wallet needed.
+2. Press **Run the attacks** under *Try to break it*: 16 attacks against the live lot, each refused by a preprod node. No wallet needed.
 3. Connect a preprod wallet (Lace, Eternl), get test tUSD from the **Faucet** tab, and **Buy** a slice, or use **Buy across lots** to fill several lots in one transaction. **Sell** opens your own lot; **My lots** cancels it.
 
 From a terminal, the same things: `just test` (everything, with a devnet run), `just -f off-chain/Justfile break-it` (the attack table against preprod), `just -f off-chain/Justfile route 100` (a routed buy).
@@ -115,17 +115,17 @@ The full specification, with invariants and a threat model, is in [`spec/glide.m
 <p align="center"><img src="docs/images/lots.jpg" width="88%" alt="Buy across lots above the open lots on preprod" /></p>
 
 ### A treasury sells through Glide (contracts-library Smart Wallet)
-A DAO or treasury can diversify ADA into stablecoins without dumping it. `just -f off-chain/Justfile treasury-init` launches a contracts-library **Smart Wallet** whose members (M-of-N) are read from its own Settings instance, with two delegated spender scripts: a per-spend ADA limit (150 ADA) and a spending window. The window script is the lot's seller credential, so every create or cancel is a members-signed wallet `Spend`, at most 150 ADA, at most once per window. On preprod the treasury opened two lots, another key bought part of one, the treasury cancelled the other, and the proceeds went back into the wallet ([PROOF.md rows 12–19](docs/PROOF.md#new-features)).
+A DAO or treasury can diversify ADA into stablecoins without dumping it. `just -f off-chain/Justfile treasury-init` launches a contracts-library **Smart Wallet** whose members (M-of-N) are read from its own Settings instance, with two delegated spender scripts: a per-spend ADA limit (150 ADA) and a spending window. The window script is the lot's seller credential, so every create or cancel is a members-signed wallet `Spend`, at most 150 ADA, at most once per window. On preprod the treasury opened two lots, another key bought part of one, the treasury cancelled the other, and the proceeds went back into the wallet ([PROOF.md](docs/PROOF.md); on v3 it opened a lot and another key bought 20 ADA of it).
 
 Getting this right took care. The Smart Wallet itself has no withdraw handler, so it cannot be a seller; its *stateless* spenders approve any transaction that spends the wallet UTxO, including a permissionless deposit, so making one the seller would let anyone cancel the treasury's lot and take the ADA. Glide uses the *stateful* spending-window script, whose state only a members-signed `Spend` can move. The reasoning is in the [spec](spec/glide.md#threat-model-and-limits).
 
 ### Try to break it, against the live contract
-The Market tab builds an honest buy of the live lot and 15 attacks: underpaying the seller, skipping or shrinking the fee, an untagged payment, one payment for two lots, taking ADA from the lot, lowering the floor, rewriting the start price, redirecting the payout, changing the seller, buying below the minimum slice, carrying off or burning the beacon, leaving out the time, hiding the Settings. A Cardano preprod node evaluates each one against the real Glide validator (Ogmios v6 through the provider). The honest buy passes and all 15 are refused; nothing is signed or sent. From a terminal: `just -f off-chain/Justfile break-it` prints the same table and writes [`docs/break-it.json`](docs/break-it.json).
+The Market tab builds an honest buy of the live lot and 16 attacks: underpaying the seller, skipping or shrinking the fee, an untagged payment, one payment for two lots, taking ADA from the lot, lowering the floor, rewriting the start price, redirecting the payout, changing the seller, buying below the minimum slice, carrying off or burning the beacon, weighing the lot down with a reference script, leaving out the time, hiding the Settings. A Cardano preprod node evaluates each one against the real Glide validator (Ogmios v6 through the provider). The honest buy passes and all 16 are refused; nothing is signed or sent. From a terminal: `just -f off-chain/Justfile break-it` prints the same table and writes [`docs/break-it.json`](docs/break-it.json).
 
-<p align="center"><img src="docs/images/break-it.jpg" width="70%" alt="Try to break it: honest buy accepted, 15 of 15 attacks refused by a preprod node" /></p>
+<p align="center"><img src="docs/images/break-it.jpg" width="70%" alt="Try to break it: honest buy accepted, every attack refused by a preprod node" /></p>
 
-### 54 attacks in the test suite
-Every attack we could think of is an Aiken test that must fail: forged Settings, fee abuse, payment tricks, amount games, continuation tricks (junk tokens, swapped stake key, dropped datum), fake lots, beacon-policy abuse, cancels by the wrong party, time games. 26 were already covered by the validator tests; 28 more are in [`on-chain/validators/attacks.ak`](on-chain/validators/attacks.ak), each next to a control transaction that passes, so a failure comes from the attack and not a broken fixture. The full table is in [docs/SECURITY.md](docs/SECURITY.md).
+### 56 attacks in the test suite
+Every attack we could think of is an Aiken test that must fail: forged Settings, fee abuse, payment tricks, amount games, continuation tricks (junk tokens, swapped stake key, dropped datum, a reference script hung on the lot), fake lots, beacon-policy abuse, cancels by the wrong party, time games. 26 were already covered by the validator tests; 30 more are in [`on-chain/validators/attacks.ak`](on-chain/validators/attacks.ak), each next to a control transaction that passes, so a failure comes from the attack and not a broken fixture. The full table is in [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Pitch
 
@@ -146,8 +146,9 @@ See [`deployments/preprod.json`](deployments/preprod.json) for the full record.
 
 | Item | Value |
 |------|-------|
-| Glide script hash (beacon policy id) | `79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50` |
-| Lot address (no stake part) | `addr_test1wpuhzfjs2w8mvlzrh9h9jym3mn28ye2cruhs8wjh2kkn75qwzyxj8` |
+| Glide v3 script hash (beacon policy id) | `d10f4377ab3282bcf188ea9b4a50c5c3442b4977d718a03763ae3e91` |
+| Lot address (v3, no stake part) | `addr_test1wrgs7smh4veg90833r4fkjjschp5g26fwlt33gphvwhraygdwv58m` |
+| Glide v2 (retired: no reference-script check) | `79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50` |
 | Settings NFT policy id | `f0132a6e2664f55beca9b3646b4f16330db8e2a39f027761077a34b2` |
 | Settings address | `addr_test1wrcpx2nwyej02klv4xekg660zcesmw8z5w0syampqaarfvsdl7dud` |
 | tUSD policy id (test stablecoin) | `def68337867cb4f1f95b6b811fedbfcdd7780d10a95cc072077088ea` |
@@ -155,24 +156,24 @@ See [`deployments/preprod.json`](deployments/preprod.json) for the full record.
 | Seller | `addr_test1qpqyz0sq3ahh3n4c87k53c32q5fd8k4k7nlh9xt0layv7gljfun8mwnfuef4m0mqv8u4plyd07ufzcmczyekgz524npqprt5qs` |
 | Buyer | `addr_test1qphkqac3j0cfw6j8566xwk0u72ugqq8nqkpgegze564lpx258l3xa4flgy345na0ajprxl8zpz0tpm90eqctkt2gdf5s2rxcuj` |
 
-The whole lifecycle on preprod, with three separate wallets (view on
+The whole lifecycle on **v3**, with three separate wallets and the treasury (view on
 [Cardanoscan](https://preprod.cardanoscan.io)):
 
 | Step | Transaction |
 |------|-------------|
-| Mint 5,000 tUSD (seller) | [`9138bb78…d39ddd4b`](https://preprod.cardanoscan.io/transaction/9138bb7801120c57ee9c8773774961d1efa1c4f60fbe804d096b8d58d39ddd4b) |
-| Launch Settings (operator: 25 bps fee, 1 h apply delay) | [`930e5b51…77b871d6`](https://preprod.cardanoscan.io/transaction/930e5b51cb378a45be696ca5efba1741c6099b63c2eb0fa24cfc3ab577b871d6) |
-| Open lot A: 500 ADA, 0.80 → 0.60 tUSD/ADA over 3 days (seller) | [`eaa455a6…5512eadd`](https://preprod.cardanoscan.io/transaction/eaa455a6fbfe453c840db132c60d49d66fb6bc20a088390462c5aa805512eadd) |
-| Open lot B: 100 ADA (seller) | [`7d2f443c…a6a37c14`](https://preprod.cardanoscan.io/transaction/7d2f443c691ba22b88ec92bee0d1db4f5a758cd73c07de8af7d17d97a6a37c14) |
-| Open lot C: 40 ADA over 2 hours (seller) | [`ebfc7f08…fbf515c1`](https://preprod.cardanoscan.io/transaction/ebfc7f080becdd1c4e0310657807dc02385376c34975d34fb6e91f6dfbf515c1) |
-| Buy 50 ADA from lot A at 0.7999; seller and operator paid in the same tx (buyer) | [`fa16ac68…f5097aff`](https://preprod.cardanoscan.io/transaction/fa16ac68323a4bf8ee8fb22546c3c4fbd6f2cfd37fe56a4e1654c047f5097aff) |
-| Buy all of lot C; beacon burned, lot closed (buyer) | [`9dac6d47…d17e4d97`](https://preprod.cardanoscan.io/transaction/9dac6d47716b48329de596160d83848026caf281155fb8b3920dda8bd17e4d97) |
-| Cancel lot B; 100 ADA back, beacon burned (seller) | [`55ef60f1…081d5d5b`](https://preprod.cardanoscan.io/transaction/55ef60f1fac85bf07f4cdce2d6a54bec59e6e85b18f1e83ec7b9219a081d5d5b) |
+| Open lot A: 500 ADA, 0.80 → 0.60 tUSD/ADA over 3 days (seller) | [`335e62ae…64d6b854`](https://preprod.cardanoscan.io/transaction/335e62aebbabde09759df4ba4e61e18e869aad131b6d9718993f5f8f64d6b854) |
+| Open lot B: 100 ADA (seller) | [`d37a36c9…4a3f0f4b`](https://preprod.cardanoscan.io/transaction/d37a36c91a1da89ae58144259b6ee6fcb0ced143f262817f354309054a3f0f4b) |
+| Open lot C: 60 ADA, 0.78 → 0.70 (seller) | [`a54b6d14…82ca5ddd`](https://preprod.cardanoscan.io/transaction/a54b6d14b71a03417143a45594ca56111b7fd598e052050e0477cf2e82ca5ddd) |
+| Buy 50 ADA from lot A at 0.7999; seller and operator paid in the same tx (buyer) | [`c8ee2c87…8c93b577`](https://preprod.cardanoscan.io/transaction/c8ee2c87c379303e79d0e4cac5ce322d4ec6d6b3a58d94deb5f32e968c93b577) |
+| Routed buy: 120 ADA in one tx, lot C bought out + 60 ADA of lot A (buyer) | [`d7e89fca…bbea0527`](https://preprod.cardanoscan.io/transaction/d7e89fca6a52f70cde369e10e64a16966c77f4344edc0db94f12840cbbea0527) |
+| Cancel lot B; 100 ADA back, beacon burned (seller) | [`8fd1f990…d65abcd4`](https://preprod.cardanoscan.io/transaction/8fd1f990ba87c0b029611f2a12e1514174eaf95772ff870b14c14f5ed65abcd4) |
+| Treasury Smart Wallet opens a 100 ADA lot | [`7e11d942…aee1d321`](https://preprod.cardanoscan.io/transaction/7e11d942f24d3a32bc3ea1b6873d2173434cf65c956b352976ff584baee1d321) |
+| Another key buys 20 ADA from the treasury's lot | [`5808bc1e…6270f22f`](https://preprod.cardanoscan.io/transaction/5808bc1ea117cb5d7951b7b5521d4393e96c899dcb1ecf2d6d3a00616270f22f) |
 
-Lot A (`aa3af7d4dded34758749101cd64e1680e3d6e185de7c7fc42e7f3800`) stays open until 16 Dec 2026,
-so the web app shows a live lot to buy from (390 ADA left after the routed buy). The routed buy and
-the treasury's 8 transactions are in [docs/PROOF.md](docs/PROOF.md#new-features), with a one-line
-Koios command to check every hash.
+Lot A (`543d0e976ebac79f39030b58a4e5116b8a229541a187335f302e026a`, 390 ADA left) and the treasury's
+lot stay open until 16 Dec 2026, so the web app shows live lots to buy from. Settings, tUSD and the
+19 v2 transactions (lifecycle, routed buy, treasury setup) are in [docs/PROOF.md](docs/PROOF.md#v2-history),
+with a one-line Koios command to check every hash.
 
 **Hosted web app:** https://glide.exprmnts.fun (paste your own free preprod key from
 [Demeter](https://demeter.run); it stays in your browser).
@@ -218,11 +219,11 @@ just -f off-chain/Justfile pause                 # cancels still work
   round trips; the beacon name matches the on-chain hash.
 - **Devnet (Yaci DevKit):** the end-to-end run above.
 
-- **Attacks:** 54 attacks as tests that must fail ([SECURITY.md](docs/SECURITY.md)), and 15 of them run live against the preprod node by `break-it`.
+- **Attacks:** 56 attacks as tests that must fail ([SECURITY.md](docs/SECURITY.md)), and 16 of them run live against the preprod node by `break-it`.
 - **Routed buy and treasury:** planner unit tests, a three-lot routed buy in the devnet run, and treasury builder tests.
 
-Last full `just test` run (13 Dec 2026, Aiken v1.1.24, Node 24, Yaci DevKit 0.12): **576 Aiken checks,
-0 errors** (81 of them Glide's own: 39 validator, 30 attack, 12 price maths); **54 off-chain unit tests**
+Last full `just test` run (13 Dec 2026, Aiken v1.1.24, Node 24, Yaci DevKit 0.12): **578 Aiken checks,
+0 errors** (83 of them Glide's own: 39 validator, 32 attack, 12 price maths); **54 off-chain unit tests**
 (23 Glide, 5 Settings, 16 attack builders, 10 treasury); and the **devnet lifecycle test**, which now
 includes a routed buy across three lots (about 7 minutes). CI runs the Aiken checks, the unit tests and
 the frontend build on every push.
