@@ -60,6 +60,8 @@
     border:1px solid var(--rim); border-radius:6px; padding:4px 8px; color:var(--muted); margin-right:8px; }
   .chip.live { color: var(--data); border-color: rgba(16,185,129,.5); }
   svg text { font-family: "Geist Mono", monospace; }
+  table[style*="font-size:14px"] td { padding: 8px 10px; }
+  .tight td { padding: 8px 12px; }
 </style>
 </head>
 <body>
@@ -100,7 +102,7 @@
     <li>Splitting by hand is slow and leaks intent. OTC desks want $100k+ minimums and a counterparty you trust.</li>
     <li>The sellers who most need to sell steadily: treasury-funded teams paying in fiat, DAOs, projects, large holders.</li>
   </ul>
-  <div class="foot"><div class="dither"></div><div class="row"><span>Sources: cointelegraph.com 2025-11-17 · defillama.com</span><span>2</span></div></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Sources: cointelegraph.com 2025-11-17 · defillama.com</span><span>1</span></div></div>
 </section>
 
 <!-- 3. How it works -->
@@ -114,6 +116,7 @@
         <li><b>Open a lot:</b> lock ADA with a start price, a floor, an end time and a minimum slice. A beacon token marks it.</li>
         <li><b>Buy a slice:</b> pay the current price; the seller's payout and the fee are outputs of the same transaction.</li>
         <li><b>Close:</b> the last slice or a cancel burns the beacon and returns the rest. Cancel works at any time.</li>
+        <li><b>Buy across lots:</b> one transaction fills the cheapest lots first: up to 16 buy-outs or 12 partial fills.</li>
       </ul>
     </div>
     <div>
@@ -124,7 +127,7 @@
       </ul>
     </div>
   </div>
-  <div class="foot"><div class="dither"></div><div class="row"><span>Spec: spec/glide.md</span><span>3</span></div></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Spec: spec/glide.md</span><span>2</span></div></div>
 </section>
 
 <!-- 4. Security -->
@@ -138,9 +141,9 @@
     <div class="card"><h3>Capped fee</h3><p>Fee and fee address live in contracts-library Settings, behind propose → delayed apply, and the validator caps the fee at 1%.</p></div>
     <div class="card"><h3>Pause never traps funds</h3><p>Pause blocks new lots and fills. Cancel never reads Settings, so a seller can always take the lot back.</p></div>
     <div class="card"><h3>No junk in the lot</h3><p>The continuing lot keeps the same address and datum, and only ADA, the sold asset and its beacon.</p></div>
-    <div class="card"><h3>Tested</h3><p>51 Aiken unit and property tests, off-chain unit tests, and a devnet end-to-end run in <span class="mono">just test</span>.</p></div>
+    <div class="card"><h3>Attacked</h3><p>54 attacks as Aiken tests that must fail (576 checks, 0 errors), and 15 run live in the app: a preprod node refuses every one.</p></div>
   </div>
-  <div class="foot"><div class="dither"></div><div class="row"><span>Not audited yet: an audit comes before mainnet</span><span>4</span></div></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Not audited yet: an audit comes before mainnet</span><span>3</span></div></div>
 </section>
 
 <!-- 5. Built on -->
@@ -148,21 +151,57 @@
   <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 05</span></div>
   <div class="kicker">Built on the toolkit</div>
   <h2>cardano-init + ContractsLibrary, end to end.</h2>
-  <table>
+  <table class="tight" style="font-size:15px">
     <tr><th>Piece</th><th>Used for</th></tr>
     <tr><td>cardano-init</td><td>First commit: Aiken + MeshJS + Yaci DevKit, wired through the blueprint and <span class="mono">.env</span></td></tr>
     <tr><td>ContractsLibrary Settings</td><td>Protocol switch, fee and fee address, read as a reference input; governance by propose → apply</td></tr>
     <tr><td>ContractsLibrary authorization</td><td>Seller is a credential: a key signs, or a script (DAO, smart wallet) authorises</td></tr>
     <tr><td>ContractsLibrary vesting/linear</td><td>The price decay curve: floored and monotone</td></tr>
     <tr><td>@contracts-library/meshjs</td><td>Settings launch, propose and apply from the CLI and the tests</td></tr>
-    <tr><td>Yaci DevKit</td><td>Devnet end-to-end: open, partial fill, pause, cancel, unpause, final fill</td></tr>
+    <tr><td>ContractsLibrary Smart Wallet</td><td>A treasury seller on preprod: M-of-N members, 150 ADA per spend, a spending window</td></tr>
+    <tr><td>Yaci DevKit</td><td>Devnet end-to-end: open, partial fill, pause, cancel, unpause, a routed buy across three lots</td></tr>
   </table>
-  <div class="foot"><div class="dither"></div><div class="row"><span>Aiken v1.1 · MeshJS 2 · React + Vite frontend (just frontend)</span><span>5</span></div></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Aiken v1.1 · MeshJS 2 · React + Vite frontend (just frontend)</span><span>4</span></div></div>
+</section>
+
+<!-- Proof -->
+<section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 06</span></div>
+  <div class="kicker">Proof, not promises</div>
+  <h2>Live on preprod, and anyone can try to break it.</h2>
+  <div class="grid2" style="grid-template-columns:1.05fr .95fr;align-items:start">
+    <img src="../docs/images/break-it-top.jpg" style="width:100%;height:440px;object-fit:cover;object-position:left top;border-radius:14px;border:1px solid rgba(255,255,255,.16)" />
+    <div class="grid2" style="gap:14px">
+      <div class="card"><div class="big">19</div><div class="label">preprod transactions</div><p style="margin-top:8px">four separate parties, one a Smart Wallet treasury</p></div>
+      <div class="card"><div class="big">15/15</div><div class="label">live attacks refused</div><p style="margin-top:8px">by a preprod node; nothing signed</p></div>
+      <div class="card"><div class="big">54</div><div class="label">attacks in the suite</div><p style="margin-top:8px">each a test that must fail</p></div>
+      <div class="card"><div class="big">16</div><div class="label">lots in one buy</div><p style="margin-top:8px">buy-outs per transaction, or 12 partial fills</p></div>
+    </div>
+  </div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>docs/PROOF.md · docs/SECURITY.md · docs/BENCHMARK.md · CI on every push</span><span>5</span></div></div>
+</section>
+
+<!-- Why Glide -->
+<section class="slide">
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 07</span></div>
+  <div class="kicker">Why Glide</div>
+  <h2>Other ways to sell a big block.</h2>
+  <table style="font-size:14px">
+    <tr><th></th><th>One big DEX swap</th><th>Split by hand</th><th>OTC desk</th><th>Solver batch auction</th><th>Glide</th></tr>
+    <tr><td>Price impact</td><td style="color:#F87171">high on a thin pool</td><td>lower, slow</td><td>none</td><td>none</td><td class="accent">none</td></tr>
+    <tr><td>Seller paid</td><td>same tx</td><td>per swap</td><td>after settlement</td><td>when a solver settles</td><td class="accent">same tx as each buy</td></tr>
+    <tr><td>Who must be trusted</td><td>nobody</td><td>nobody</td><td style="color:#F87171">the desk</td><td>a solver shows up</td><td class="accent">nobody</td></tr>
+    <tr><td>Floor price</td><td>no</td><td>by hand</td><td>negotiated</td><td>yes</td><td class="accent">yes, on chain</td></tr>
+    <tr><td>Cancel any time, even paused</td><td>n/a</td><td>n/a</td><td>no</td><td>varies</td><td class="accent">yes</td></tr>
+    <tr><td>Stake rewards while waiting</td><td>no</td><td>partly</td><td>no</td><td>varies</td><td class="accent">yes, same stake key</td></tr>
+    <tr><td>Many sellers in one buy</td><td>n/a</td><td>n/a</td><td>n/a</td><td>yes</td><td class="accent">yes, up to 16 lots</td></tr>
+  </table>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Glide needs no solver, keeper or backend: any buyer fills at the price of the moment</span><span>6</span></div></div>
 </section>
 
 <!-- 6. Market -->
 <section class="slide">
-  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 06</span></div>
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 08</span></div>
   <div class="kicker">Who uses it</div>
   <h2>Two sides that already exist.</h2>
   <div class="grid2">
@@ -185,12 +224,12 @@
   </div>
   <p style="margin-top:32px">In June 2025 a proposal to convert ≈ $100M of treasury ADA to stablecoins named OTC or a 30–90 day TWAP as the options.
     <span class="accent">Glide is that TWAP, on-chain, with no counterparty to trust.</span></p>
-  <div class="foot"><div class="dither"></div><div class="row"><span>Sources: bitcoinist 2025-08-19 · cardanofoundation.org · theblock.co 2025-06-13</span><span>6</span></div></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Sources: bitcoinist 2025-08-19 · cardanofoundation.org · theblock.co 2025-06-13</span><span>7</span></div></div>
 </section>
 
 <!-- 7. Business model -->
 <section class="slide">
-  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 07</span></div>
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 09</span></div>
   <div class="kicker">Business model</div>
   <h2>A 0.25% fee on every fill, paid by the buyer.</h2>
   <table>
@@ -205,28 +244,28 @@
     <li>Priced next to Minswap (0.3% + 2 ADA per swap) and far below what a thin pool costs a large seller.</li>
     <li class="warn">These are scenarios, not forecasts. The limit is the buy side: Cardano's stablecoin float is ≈ $55.6M.</li>
   </ul>
-  <div class="foot"><div class="dither"></div><div class="row"><span>Sources: DefiLlama (volume, stablecoins) · cryptoticker 2026-10 (treasury flows) · Minswap fee via coinmarketcap</span><span>7</span></div></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Sources: DefiLlama (volume, stablecoins) · cryptoticker 2026-10 (treasury flows) · Minswap fee via coinmarketcap</span><span>8</span></div></div>
 </section>
 
 <!-- 8. Roadmap -->
 <section class="slide">
-  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 08</span></div>
+  <div class="bar"><span class="mark"><svg width="18" height="18" viewBox="-2 -1 20 20"><g fill="#eaeaea"><rect x="1" y="0" width="3" height="3"/><rect x="7" y="2" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="7" y="8" width="3" height="3"/><rect x="1" y="12" width="3" height="3"/></g><rect x="13" y="14" width="3" height="3" fill="#adfa1b"/></svg>glide</span><span>Cardano DevEx Hackathon · 10</span></div>
   <div class="kicker">Roadmap</div>
   <h2>From preprod to mainnet.</h2>
   <div class="grid2">
     <ul>
-      <li><b>Now:</b> validators, CLI, web app and devnet end-to-end tests; preprod deployment with addresses in the README.</li>
+      <li><b>Now:</b> live on preprod with four separate parties (operator, seller, buyer, a Smart Wallet treasury), 19 transactions, a hosted app at glide.exprmnts.fun.</li>
       <li><b>Next:</b> external audit, then mainnet with a real stablecoin (USDM / USDCx).</li>
       <li><b>Integrations:</b> wallets and aggregators route large swaps to Glide instead of a thin pool.</li>
     </ul>
     <ul>
       <li><b>Sell any token:</b> the validator already supports it; the app shows ADA lots first.</li>
-      <li><b>DAO sellers:</b> the seller is already a credential; add a smart-wallet flow in the app.</li>
+      <li><b>Treasury flow in the app:</b> the Smart Wallet seller works from the CLI today; next, members sign it in the app.</li>
       <li><b>Convert-and-pay:</b> a receipt-token design to pay vendors straight from a fill (designed, not built: it must keep the one-payment-one-lot rule).</li>
     </ul>
   </div>
   <p style="margin-top:40px" class="muted">Team Exprmnts · Nikhil P N · github.com/nikhil-pn/cardano-devx-2026</p>
-  <div class="foot"><div class="dither"></div><div class="row"><span>Glide is test software on a test network; the contracts are not audited.</span><span>8</span></div></div>
+  <div class="foot"><div class="dither"></div><div class="row"><span>Glide is test software on a test network; the contracts are not audited.</span><span>9</span></div></div>
 </section>
 
 </body>
