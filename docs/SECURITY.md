@@ -10,7 +10,7 @@ attempt is stopped, so a reviewer can check our reasoning against the code.
 - Spec and limits: [`spec/glide.md`](../spec/glide.md)
 
 Run everything with `cd on-chain && aiken check`. The last run gave
-**576 checks, 0 errors, 0 warnings**: 81 unit and property tests, and the
+**578 checks, 0 errors, 0 warnings**: 83 unit and property tests, and the
 property tests' generated cases make up the rest.
 
 ## What is at stake
@@ -140,10 +140,32 @@ not a broken fixture.
 | 53 | Fee paid in the wrong asset | reject | `attacks.b04_fee_paid_in_the_wrong_asset` | Rejected |
 | 54 | Leave the fee out | reject | `glide.fill_fails_when_fee_is_missing` | Rejected |
 
-No attack succeeded. We changed no validator code during this review, and
-`blueprint/plutus.json` is byte-identical before and after (sha256
-`6139d4d2…85c1c`), so the preprod script hash
-`79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50` still applies.
+### Griefing (found in self-review, fixed in v3)
+
+| # | Attack | Expected | Test | Result |
+|---|---|---|---|---|
+| 55 | A buyer re-creates the lot exactly but hangs a large reference script on it, so every later fill and the seller's cancel pay the reference-script fee | reject | `attacks.e04_continuation_with_reference_script`, live: *Weigh the lot down* | Rejected since v3 |
+| 56 | A lot is created with a reference script on it | reject | `attacks.e05_create_with_reference_script` | Rejected since v3 |
+
+Nothing in this group could steal funds: the value, datum and address were
+already pinned. It could only make the lot dearer to use. Both tests fail
+against the v2 validator (we ran them against it to be sure the hole was
+real) and pass against v3.
+
+No attack in rows 1–54 succeeded against v2 or v3. Rows 55–56 got through v2;
+v3 (`d10f4377ab3282bcf188ea9b4a50c5c3442b4977d718a03763ae3e91`) refuses them,
+in `aiken check` and live on preprod.
+
+## Self-review findings
+
+What reviewing our own code turned up after the first deployment, and what we
+did about each.
+
+| Finding | Severity | Status |
+|---|---|---|
+| `continues()` did not check the continuing lot's `reference_script`, and Create did not check the new lot's: a buyer could grief a lot by making it expensive to spend (rows 55–56) | Low: no funds at risk, but every later user pays more | **Fixed in v3**: both outputs must carry no reference script. Redeployed on preprod and the full proof re-run on v3 ([PROOF.md](PROOF.md)) |
+| A Smart Wallet seller (the treasury) is authorised through a stateless withdrawal, so the spending-window check runs only if the withdrawal is in the transaction; Glide calls `is_authorized`, which requires it | Informational | Covered by `attacks.g06_create_for_script_seller_without_withdrawal`; documented in [spec/glide.md](../spec/glide.md) |
+| One lot is one UTxO, so two buyers in the same block contend and one transaction fails | Known limit | Not a bug: nothing is lost and the loser rebuilds. The routed buy spreads a large order over several lots ([BENCHMARK.md](BENCHMARK.md)) |
 
 ## Operator powers
 
