@@ -103,7 +103,7 @@ the seller on close; for a token lot, the quantity of the sell token.
 
 | Redeemer | Must hold |
 |----------|-----------|
-| `Create { seed }` | Settings not paused. `seed` is spent. Exactly one token of this policy is minted, named `beacon_name(seed)`. The output holding it pays to this script's payment credential (any stake part), with an inline `LotDatum` whose `lot_id` is that name. The terms are well formed: `price_denom > 0`, `price_floor > 0`, `price_start >= price_floor`, `end_time > start_time`, `min_tranche > 0`, `sell != buy`, neither asset uses the glide policy. The lot holds only ADA, the sell asset and its beacon. Available `>= min_tranche`. The `seller` credential authorises the transaction. |
+| `Create { seed }` | Settings not paused. `seed` is spent. Exactly one token of this policy is minted, named `beacon_name(seed)`. The output holding it pays to this script's payment credential (any stake part), with an inline `LotDatum` whose `lot_id` is that name. The terms are well formed: `price_denom > 0`, `price_floor > 0`, `price_start >= price_floor`, `end_time > start_time`, `min_tranche > 0`, `sell != buy`, neither asset uses the glide policy. The lot holds only ADA, the sell asset and its beacon. Available `>= min_tranche`. The lot output carries no reference script. The `seller` credential authorises the transaction. |
 | `Burn` | Every quantity of this policy in the mint is negative. |
 
 ### `spend` redeemer: `Fill { amount } | Cancel`
@@ -113,7 +113,7 @@ The datum must decode as a `LotDatum`.
 | Redeemer | Must hold |
 |----------|-----------|
 | `Cancel` | The `seller` credential authorises the transaction (a key signs; a script runs as a withdraw-0). If the input holds its beacon, the beacon is burned. **Settings are not read.** |
-| `Fill { amount }` | Settings not paused. The input holds its beacon. The validity range has a finite lower bound `t`. `0 < amount <= available`, and `amount >= min_tranche` unless it takes the whole remainder. Outputs to `payout` whose inline datum is this input's output reference hold at least `payment` of `buy` (plus, on the final fill, everything left in the lot except the beacon). Outputs to `fee_address` with the same datum hold at least `fee` of `buy` (when `payout == fee_address`, one sum must cover both). **Partial fill**: the output holding the beacon has the same address as the input, the identical datum, and a value of exactly the input's value minus `amount` of `sell`; this lot's beacon is not minted or burned. **Final fill**: the beacon is burned. |
+| `Fill { amount }` | Settings not paused. The input holds its beacon. The validity range has a finite lower bound `t`. `0 < amount <= available`, and `amount >= min_tranche` unless it takes the whole remainder. Outputs to `payout` whose inline datum is this input's output reference hold at least `payment` of `buy` (plus, on the final fill, everything left in the lot except the beacon). Outputs to `fee_address` with the same datum hold at least `fee` of `buy` (when `payout == fee_address`, one sum must cover both). **Partial fill**: the output holding the beacon has the same address as the input, the identical datum, and a value of exactly the input's value minus `amount` of `sell`, and no reference script; this lot's beacon is not minted or burned. **Final fill**: the beacon is burned. |
 
 ## Transactions
 
@@ -170,6 +170,10 @@ Changes go through `propose` then `apply` after the configured delay.
 7. **Closing returns everything**: the final fill sends the seller the payment
    and every leftover (the ADA reserve, or the token lot's min-ADA).
    (`fill_final_fails_keeping_the_reserve`)
+8. **No griefing weight**: a lot output never carries a reference script, at
+   create or on a partial fill, so nobody can make a lot dearer to fill or
+   cancel. Added in v3 after a self-review. (`e04_continuation_with_reference_script`,
+   `e05_create_with_reference_script`)
 
 ## Threat model and limits
 
