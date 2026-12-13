@@ -228,11 +228,12 @@ just -f off-chain/Justfile pause                 # cancels still work
 - **Attacks:** 56 attacks as tests that must fail ([SECURITY.md](docs/SECURITY.md)), and 16 of them run live against the preprod node by `break-it`.
 - **Routed buy and treasury:** planner unit tests, a three-lot routed buy in the devnet run, and treasury builder tests.
 
-Last full `just test` run (13 Dec 2026, Aiken v1.1.24, Node 24, Yaci DevKit 0.12): **578 Aiken checks,
+Last full `just test` run (13 Dec 2026, on the v3 validator, Aiken v1.1.24, Node 24, Yaci DevKit 0.12): **578 Aiken checks,
 0 errors** (83 of them Glide's own: 39 validator, 32 attack, 12 price maths); **54 off-chain unit tests**
 (23 Glide, 5 Settings, 16 attack builders, 10 treasury); and the **devnet lifecycle test**, which now
 includes a routed buy across three lots (about 7 minutes). CI runs the Aiken checks, the unit tests and
-the frontend build on every push.
+the frontend build on every push. If something on your machine already listens on port 8090 (the devnet's
+`cardano-submit-api` default), run `YACI_SUBMIT_API_PORT=8099 just test`.
 
 ## Layout
 
