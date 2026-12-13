@@ -175,9 +175,11 @@ Changes go through `propose` then `apply` after the configured delay.
 
 - **Operator power.** The operator can pause fills and new lots, change the fee
   within 0–1%, and redirect future fees. It cannot touch lots, cancel them, or
-  stop cancels. In this deployment the operator is one key; the Settings
-  authorisation accepts any contracts-library credential, so it can be a
-  multisig or the library's DAO instead.
+  stop cancels. In the preprod deployment the operator is one key, separate
+  from every seller and buyer, and every change waits a one-hour apply delay
+  after it is proposed, so users see it coming and can cancel first. The
+  Settings authorisation accepts any contracts-library credential, so on
+  mainnet the operator can be a multisig or the library's DAO instead.
 - **Time.** Buyers choose the lower bound of their validity range, but can only
   pick a time at or before the moment their transaction is accepted, which can
   only make them pay more.
@@ -189,6 +191,14 @@ Changes go through `propose` then `apply` after the configured delay.
 - **Min-ADA on payments.** When `buy` is ADA, tiny fills whose payment is below
   the ledger's minimum output fail; sellers should pick `min_tranche`
   accordingly.
+- **Script payout addresses.** Payments to the seller carry the lot's out-ref
+  as their inline datum (that tag is what stops double satisfaction). A seller
+  whose `payout` is a script must use a script that accepts outputs with that
+  datum; a key address always works.
+- **Fee outputs and min-ADA.** A fee above zero is its own output at the fee
+  address, so when `buy` is ADA the ledger's minimum output (about 1 ADA) sets
+  a floor on every fill's cost. Small fills pay proportionally more; batching
+  fees per block is future work.
 - **Funds sent without a valid datum** to the script address cannot be spent
   by anyone. Funds with a lot-shaped datum but no beacon can be recovered by the
   `seller` named in that datum (cancel without a burn).
