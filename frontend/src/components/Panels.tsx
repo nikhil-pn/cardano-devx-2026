@@ -97,11 +97,10 @@ export function ProviderSetup({ network, onSave, error }: { network: NetworkName
   const [value, setValue] = useState("");
   return (
     <section className="card narrow">
-      <h2>Chain provider needed</h2>
+      <h2>Chain provider</h2>
       <p className="dim">
-        Glide reads lots and builds transactions through a Blockfrost-compatible API. No key is set in the environment
-        (<code>VITE_DEMETER_API_KEY</code> or <code>VITE_BLOCKFROST_PROJECT_ID</code>). Paste one for {network} below. It is kept in this
-        browser&apos;s localStorage only and sent only to the provider.
+        Paste a key for {network}. It stays in this browser&apos;s localStorage and is sent only to the provider. (Running it yourself? Set{" "}
+        <code>VITE_DEMETER_API_KEY</code> or <code>VITE_BLOCKFROST_PROJECT_ID</code> in <code>frontend/.env.local</code> instead.)
       </p>
       {error && <p className="banner-inline danger">{error}</p>}
       <form
