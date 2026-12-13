@@ -237,6 +237,125 @@ export function quote(
   return { price, payment, fee: feeFor(payment, effectiveFeeBps(feeBps)) };
 }
 
+// ------------------------------------------------------------------ routing
+
+/** A price as a fraction: units of `buy` per `denom` units of `sell`. */
+export type Price = { num: bigint; denom: bigint };
+
+export type RouteOptions = {
+  /** Only buy where the current price is at or below this. */
+  maxPrice?: Price;
+  /** Only route lots selling this asset (default: the cheapest lot's). */
+  sell?: AssetId;
+  /** Only route lots paid in this asset (default: the cheapest lot's). */
+  buy?: AssetId;
+  /** Most lots one transaction may touch (default 4; keeps it inside the tx limits). */
+  maxLots?: number;
+};
+
+export type RouteSlice = {
+  lot: Lot;
+  amount: bigint;
+  price: bigint;
+  payment: bigint;
+  fee: bigint;
+  /** Buys the lot out: its beacon is burned. */
+  final: boolean;
+};
+
+export type RoutePlan = {
+  slices: RouteSlice[];
+  /** Units of `sell` the route buys. */
+  amount: bigint;
+  /** What was asked for but could not be routed (price cap, tranches, liquidity). */
+  unfilled: bigint;
+  /** Sum of the seller payments. */
+  payment: bigint;
+  fee: bigint;
+  /** payment + fee. */
+  total: bigint;
+  /** Average price paid to sellers, in the lots' price units (per `priceDenom`), rounded up. */
+  averagePrice: bigint;
+  priceDenom: bigint;
+};
+
+/** a/b <= c/d for positive denominators. */
+function priceLe(a: Price, b: Price): boolean {
+  return a.num * b.denom <= b.num * a.denom;
+}
+
+function routeTotal(slices: RouteSlice[]): bigint {
+  return slices.reduce((sum, s) => sum + s.amount, 0n);
+}
+
+function summarise(slices: RouteSlice[], wanted: bigint): RoutePlan {
+  const amount = routeTotal(slices);
+  const payment = slices.reduce((sum, s) => sum + s.payment, 0n);
+  const fee = slices.reduce((sum, s) => sum + s.fee, 0n);
+  const priceDenom = slices[0]?.lot.datum.priceDenom ?? 1n;
+  return {
+    slices,
+    amount,
+    unfilled: wanted > amount ? wanted - amount : 0n,
+    payment,
+    fee,
+    total: payment + fee,
+    averagePrice: amount === 0n ? 0n : (payment * priceDenom + amount - 1n) / amount,
+    priceDenom,
+  };
+}
+
+/** The rules a single fill must follow (mirrors the Fill checks on chain). */
+function checkSlice(lot: Lot, amount: bigint): void {
+  if (amount <= 0n || amount > lot.available) {
+    throw new Error(`Amount must be between 1 and ${lot.available}`);
+  }
+  if (amount !== lot.available && amount < lot.datum.minTranche) {
+    throw new Error(`Below the lot's minimum tranche (${lot.datum.minTranche}); take at least that, or all of it`);
+  }
+}
+
+/**
+ * Split a buy of `wanted` units across `lots`, cheapest current price first.
+ * Each slice respects its lot's availability and minimum tranche (a slice
+ * smaller than the tranche is only allowed when it buys the lot out). Lots
+ * above `maxPrice` are skipped. Pure: same inputs, same plan, so a frontend
+ * and a backend agree on the route before anything is signed.
+ */
+export function planRoute(lots: Lot[], wanted: bigint, now: number, feeBps: bigint, options: RouteOptions = {}): RoutePlan {
+  if (wanted <= 0n) throw new Error("Amount to buy must be > 0");
+  const maxLots = options.maxLots ?? 4;
+  const priced = lots
+    .filter((l) => l.available > 0n)
+    .map((l) => ({ lot: l, price: { num: priceAt(l.datum, now), denom: l.datum.priceDenom } }));
+  const sell = options.sell ?? priced.slice().sort((a, b) => (priceLe(a.price, b.price) ? -1 : 1))[0]?.lot.datum.sell;
+  const buy = options.buy ?? priced.find((p) => sell && unitOf(p.lot.datum.sell) === unitOf(sell))?.lot.datum.buy;
+  const candidates = priced
+    .filter((p) => sell && buy && unitOf(p.lot.datum.sell) === unitOf(sell) && unitOf(p.lot.datum.buy) === unitOf(buy))
+    .filter((p) => !options.maxPrice || priceLe(p.price, options.maxPrice))
+    .sort((a, b) => {
+      const ab = a.price.num * b.price.denom;
+      const ba = b.price.num * a.price.denom;
+      if (ab !== ba) return ab < ba ? -1 : 1;
+      // Same price: the deeper lot first (fewer slices), then a stable order.
+      if (a.lot.available !== b.lot.available) return a.lot.available > b.lot.available ? -1 : 1;
+      return a.lot.datum.lotId < b.lot.datum.lotId ? -1 : 1;
+    });
+
+  const slices: RouteSlice[] = [];
+  let left = wanted;
+  for (const { lot } of candidates) {
+    if (left <= 0n || slices.length >= maxLots) break;
+    const take = left < lot.available ? left : lot.available;
+    const final = take === lot.available;
+    if (!final && take < lot.datum.minTranche) continue; // too small a slice for this lot
+    const q = quote(lot.datum, take, now, feeBps);
+    slices.push({ lot, amount: take, price: q.price, payment: q.payment, fee: q.fee, final });
+    left -= take;
+  }
+  return summarise(slices, wanted);
+}
+
 // ------------------------------------------------------------------ encoding
 
 type PlutusJson = {
@@ -552,17 +671,68 @@ export class GlideContract {
    * wallet's change. Returns the built, UNSIGNED transaction and the quote.
    */
   async fill(lot: Lot, amount: bigint): Promise<{ built: BuiltTx; quote: FillQuote }> {
-    const { datum } = lot;
-    if (amount <= 0n || amount > lot.available) {
-      throw new Error(`Amount must be between 1 and ${lot.available}`);
-    }
-    const isFinal = amount === lot.available;
-    if (!isFinal && amount < datum.minTranche) {
-      throw new Error(`Below the lot's minimum tranche (${datum.minTranche}); take at least that, or all of it`);
+    checkSlice(lot, amount);
+    const [{ utxo: settingsUtxo, params }, pricedAt] = await Promise.all([this.readParams(), this.pricingTime()]);
+    if (params.paused) throw new Error("The protocol is paused: fills are stopped (cancels still work)");
+    const q = quote(lot.datum, amount, pricedAt, params.feeBps);
+    const { parts, burn } = this.sliceParts(lot, amount, q, params);
+    if (burn) parts.push(this.burnPart([lot.datum.lotId]));
+    const built = await this.builder.build(
+      [referenceInput({ utxo: settingsUtxo, label: "settings" }), validity({ from: pricedAt }), ...parts],
+      { payer: this.wallet },
+    );
+    return { built, quote: { ...q, pricedAt, params } };
+  }
+
+  /**
+   * Plan a routed buy of `amount` across the open lots selling `sell` for
+   * `buy`, cheapest first, priced at the slot a transaction built now uses.
+   */
+  async planRoute(
+    amount: bigint,
+    options: Omit<RouteOptions, "sell" | "buy"> & { sell?: AssetId; buy?: AssetId } = {},
+  ): Promise<RoutePlan & { pricedAt: number; params: GlideParams }> {
+    const [lots, { params }, pricedAt] = await Promise.all([this.listLots(), this.readParams(), this.pricingTime()]);
+    const plan = planRoute(lots, amount, pricedAt, params.feeBps, options);
+    return { ...plan, pricedAt, params };
+  }
+
+  /**
+   * Build ONE transaction that buys every slice of `plan` (from planRoute):
+   * each lot is spent with its own Fill redeemer and paid through its own
+   * tagged seller and fee outputs; partly bought lots are re-created, lots
+   * bought out are closed with a single Burn of all their beacons. The slices
+   * are re-priced at the transaction's own validity lower bound.
+   */
+  async routeFill(plan: Pick<RoutePlan, "slices">): Promise<{ built: BuiltTx; route: RoutePlan & { pricedAt: number } }> {
+    if (plan.slices.length === 0) throw new Error("Nothing to buy: the route is empty");
+    const seen = new Set<string>();
+    for (const s of plan.slices) {
+      if (seen.has(s.lot.datum.lotId)) throw new Error(`Lot ${s.lot.datum.lotId} appears twice in the route`);
+      seen.add(s.lot.datum.lotId);
+      checkSlice(s.lot, s.amount);
     }
     const [{ utxo: settingsUtxo, params }, pricedAt] = await Promise.all([this.readParams(), this.pricingTime()]);
     if (params.paused) throw new Error("The protocol is paused: fills are stopped (cancels still work)");
-    const q = quote(datum, amount, pricedAt, params.feeBps);
+    const parts: TxPart[] = [referenceInput({ utxo: settingsUtxo, label: "settings" }), validity({ from: pricedAt })];
+    const burns: string[] = [];
+    const slices: RouteSlice[] = [];
+    for (const s of plan.slices) {
+      const q = quote(s.lot.datum, s.amount, pricedAt, params.feeBps);
+      const sp = this.sliceParts(s.lot, s.amount, q, params);
+      parts.push(...sp.parts);
+      if (sp.burn) burns.push(s.lot.datum.lotId);
+      slices.push({ lot: s.lot, amount: s.amount, price: q.price, payment: q.payment, fee: q.fee, final: sp.burn });
+    }
+    if (burns.length > 0) parts.push(this.burnPart(burns));
+    const built = await this.builder.build(parts, { payer: this.wallet });
+    return { built, route: { ...summarise(slices, routeTotal(slices)), pricedAt } };
+  }
+
+  /** The spend, payment, fee and continuing outputs of buying `amount` of `lot`. */
+  private sliceParts(lot: Lot, amount: bigint, q: { payment: bigint; fee: bigint }, params: GlideParams): { parts: TxPart[]; burn: boolean } {
+    const { datum } = lot;
+    const isFinal = amount === lot.available;
     const tag = { type: "inline" as const, data: outRefToData(lot.utxo.input) };
     const buyUnit = unitOf(datum.buy);
     const sellUnit = unitOf(datum.sell);
@@ -586,37 +756,42 @@ export class GlideContract {
         utxo: lot.utxo,
         script: { code: this.script.code, version: this.script.version },
         redeemer: { data: fillRedeemer(amount) },
-        label: "lot",
+        label: `lot ${datum.lotId.slice(0, 8)}`,
       }),
-      referenceInput({ utxo: settingsUtxo, label: "settings" }),
-      validity({ from: pricedAt }),
-      output({ address: datum.payout, value: toAssets(toSeller), datum: tag, label: "payment" }),
+      output({ address: datum.payout, value: toAssets(toSeller), datum: tag, label: `payment ${datum.lotId.slice(0, 8)}` }),
     ];
     if (!sameAddress && q.fee > 0n) {
       parts.push(
-        output({ address: params.feeAddress, value: [{ unit: buyUnit, quantity: q.fee.toString() }], datum: tag, label: "fee" }),
-      );
-    }
-    if (isFinal) {
-      parts.push(
-        mint.plutus({
-          script: { code: this.script.code, version: this.script.version },
-          redeemer: { data: burnRedeemer() },
-          assets: { [datum.lotId]: -1n },
+        output({
+          address: params.feeAddress,
+          value: [{ unit: buyUnit, quantity: q.fee.toString() }],
+          datum: tag,
+          label: `fee ${datum.lotId.slice(0, 8)}`,
         }),
       );
-    } else {
+    }
+    if (!isFinal) {
       parts.push(
         output({
           address: lot.utxo.output.address,
           value: toAssets(rest),
           datum: { type: "inline", data: lotDatumToData(datum) },
-          label: "lot",
+          label: `lot ${datum.lotId.slice(0, 8)} (rest)`,
         }),
       );
     }
-    const built = await this.builder.build(parts, { payer: this.wallet });
-    return { built, quote: { ...q, pricedAt, params } };
+    return { parts, burn: isFinal };
+  }
+
+  /** One Burn redeemer for every beacon closed in this transaction. */
+  private burnPart(lotIds: string[]): TxPart {
+    const assets: Record<string, bigint> = {};
+    for (const id of lotIds) assets[id] = -1n;
+    return mint.plutus({
+      script: { code: this.script.code, version: this.script.version },
+      redeemer: { data: burnRedeemer() },
+      assets,
+    });
   }
 
   /** Build the seller's cancel: the whole lot back to the wallet, beacon burned. */
