@@ -76,11 +76,23 @@ See [`deployments/preprod.json`](deployments/preprod.json) for the full record.
 
 | Item | Value |
 |------|-------|
-| Glide script hash (beacon policy id) | _set at deployment_ |
-| Lot address (no stake part) | _set at deployment_ |
-| Settings NFT policy id | _set at deployment_ |
-| Settings address | _set at deployment_ |
-| tUSD policy id (test stablecoin) | _set at deployment_ |
+| Glide script hash (beacon policy id) | `c8765053c99e898906813156c8f7fae6b406f0c5f227c0e9e9abfd86` |
+| Lot address (no stake part) | `addr_test1wry8v5znex0gnzgxsyc4dj8hltntgphschez0s8fax4lmpssy75rr` |
+| Settings NFT policy id | `7d9f016000f4976d74e07b756a4bd85751c9b3fd29078e39662b29a6` |
+| Settings address | `addr_test1wp7e7qtqqr6fwmt5upah26jtmpt4rjdnl55s0r3evc4jnfsvh2k9s` |
+| tUSD policy id (test stablecoin) | `def68337867cb4f1f95b6b811fedbfcdd7780d10a95cc072077088ea` |
+
+Transactions on preprod (view on [Cardanoscan](https://preprod.cardanoscan.io)):
+
+| Step | Transaction |
+|------|-------------|
+| Launch Settings (25 bps fee) | [`339f67c6…ad4cce54`](https://preprod.cardanoscan.io/transaction/339f67c6fe1b5a93ba8ae238cc045fd86765665bd0615e457a2aa693ad4cce54) |
+| Mint 5,000 tUSD | [`9138bb78…d39ddd4b`](https://preprod.cardanoscan.io/transaction/9138bb7801120c57ee9c8773774961d1efa1c4f60fbe804d096b8d58d39ddd4b) |
+| Open a lot: 500 ADA, 0.80 → 0.60 tUSD/ADA over 3 days | [`e23ed883…ec7a6e51`](https://preprod.cardanoscan.io/transaction/e23ed8838c6d7c41199ef7f9b5f05721194cb959c446ce8d531ec973ec7a6e51) |
+| Buy 50 ADA from that lot at 0.7999 (seller paid, fee paid) | [`c85effb4…bad0fd84`](https://preprod.cardanoscan.io/transaction/c85effb4b769526982121fff1dd711b6c90f2857bcf1597337731d79bad0fd84) |
+
+The demo lot (`efa48ae2ada90b1ae57e0f5e869f6c846bdc0e6ff7105ae47b7c9e32`) stays open until
+16 Dec 2026, so the web app shows a live lot to buy from.
 
 ## Run it
 
