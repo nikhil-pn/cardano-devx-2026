@@ -1,7 +1,9 @@
 # JUDGE.md: the judging criteria, and where the evidence is
 
-Everything below runs on Cardano **preprod**. Nothing here needs a wallet; the app needs a free
-preprod key from [Demeter](https://demeter.run) to read the chain.
+Everything below runs on Cardano **preprod**. Nothing here needs a wallet or a key: the hosted app at
+https://glide.exprmnts.fun reads the chain through a small server-side forwarder ([`hosting/`](hosting/README.md)),
+and a visitor can still paste their own [Demeter](https://demeter.run) key. A 66-second explainer is on
+[YouTube](https://youtu.be/stwbIUHGoTc).
 
 **Glide in one line:** a Dutch-auction block desk. A seller locks a block of ADA; the price slides
 from a start price to a floor; anyone buys any slice at the price of the moment, and the seller is
@@ -56,3 +58,8 @@ paid in the same transaction.
 | **Smart Wallet** | A treasury seller on preprod, with its spending-limit and spending-window scripts |
 | **@contracts-library/meshjs** | Settings launch/propose/apply and the Smart Wallet builders off chain |
 | **Yaci DevKit** | The devnet lifecycle in `just test`, including a three-lot routed buy |
+
+Feedback to the library: building the treasury seller showed that a Smart Wallet's stateless spender also passes
+in a permissionless deposit, so it is not safe as an authorization credential for another contract. We filed it
+upstream as [contracts-library #150](https://github.com/input-output-hk/contracts-library/issues/150), with a docs
+or code fix suggested.
