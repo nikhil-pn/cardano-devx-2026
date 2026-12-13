@@ -94,3 +94,14 @@ generally cannot connect to a local devnet, so this mode is mostly useful for br
   `events` and `util` are mapped to browser packages in `vite.config.ts`.
 - The bundle is large (about 3 MB plus the 2.5 MB Scalus evaluator, which Mesh uses to compute
   script budgets locally).
+
+## Theme and fonts
+
+Dark glass theme: a blurred sticky navbar, panels with a two-ring rim (`--shadow-panel`), sunken
+input boxes, a bevelled green action button and a dithered band above the footer. All tokens are
+CSS variables at the top of `src/styles.css`. On narrow screens the tabs move to a bottom tab bar.
+`?tab=sell|mine|faucet` opens a tab directly.
+
+Fonts are self-hosted from Vercel's [Geist](https://github.com/vercel/geist-font) family (Geist,
+Geist Mono and Geist Pixel Square / Grid / Line), under the SIL Open Font License 1.1; the licence
+is in `src/fonts/OFL-LICENSE.txt`.
