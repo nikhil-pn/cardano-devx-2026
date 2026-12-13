@@ -16,6 +16,9 @@ import { createPortal } from "react-dom";
 
 import { BuyPanel } from "./components/BuyPanel";
 import { LotCard } from "./components/LotCard";
+import { HowItWorks, Landing, ONE_LINER } from "./components/Landing";
+import { RoutePanel } from "./components/RoutePanel";
+import { BreakIt } from "./components/BreakIt";
 import { type Activity, ActivityLog, Faucet, ProtocolBar, ProviderSetup, WalletControl } from "./components/Panels";
 import { SellForm } from "./components/SellForm";
 import {
@@ -459,14 +462,16 @@ function Desk({ deployment }: { deployment: Deployment }) {
 
       <main className="main">
         {needsKey || providerError ? (
-          <ProviderSetup
-            network={network}
-            error={providerError}
-            onSave={(k) => {
-              saveStoredKey(k);
-              setStoredKey(k);
-            }}
-          />
+          <Landing>
+            <ProviderSetup
+              network={network}
+              error={providerError}
+              onSave={(k) => {
+                saveStoredKey(k);
+                setStoredKey(k);
+              }}
+            />
+          </Landing>
         ) : (
           <>
             <TabNav
@@ -494,6 +499,7 @@ function Desk({ deployment }: { deployment: Deployment }) {
                 onBuy={setSelected}
               />
             )}
+            {tab === "market" && <HowItWorks />}
 
             <div className="tabs">
               <span className="lbl">{TAB_TITLES[tab]}</span>
@@ -518,6 +524,19 @@ function Desk({ deployment }: { deployment: Deployment }) {
                 {lotsError && <div className="banner warn">Could not load lots: {lotsError}</div>}
                 {!lots && !lotsError && !providerDown && <p className="dim">Loading lots…</p>}
                 {lots && adaLots.length === 0 && <p className="empty">No open lots. Open one from the Sell tab.</p>}
+                {lots && adaLots.length > 0 && contract && (
+                  <RoutePanel
+                    lots={adaLots}
+                    now={now}
+                    contract={contract}
+                    params={params}
+                    wallet={walletProps}
+                    walletProblem={walletProblem}
+                    tusd={TUSD_ASSET}
+                    tusdUnit={TUSD?.unit ?? null}
+                    runTx={runTx}
+                  />
+                )}
                 <div className="lot-grid">
                   {adaLots.map((lot) => (
                     <LotCard
@@ -535,6 +554,9 @@ function Desk({ deployment }: { deployment: Deployment }) {
                     />
                   ))}
                 </div>
+                {contract && networkInput && (
+                  <BreakIt contract={contract} network={networkInput} payerAddress={snapshot?.changeAddress ?? null} />
+                )}
               </section>
             )}
 
@@ -724,6 +746,7 @@ function Hero({
             Buy ADA in <span className="px-grid">blocks</span>, at a price that <span className="px-square">slides.</span>
           </span>
         </h1>
+        <p className="landing-sub">{ONE_LINER}</p>
         <ul className="ws">
           <li>
             -- <b>No pool</b>, so the price does not move with your size.
