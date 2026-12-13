@@ -10,23 +10,29 @@ A Dutch-auction block desk on Cardano. The price starts high and falls to the se
 anyone buys any slice at the price of the moment, and the seller is paid in the same transaction.<br />
 No pool, so a big sale does not crash the price. The seller can always take the rest back, even while the protocol is paused.
 
-**[Open the app](https://glide.exprmnts.fun)** · [For judges: one page](JUDGE.md) · [On-chain proof](docs/PROOF.md) · [Security and 56 attacks](docs/SECURITY.md) · [Benchmark](docs/BENCHMARK.md) · [Spec](spec/glide.md) · [Pitch deck](pitch/Glide-pitch.pdf)
+**[Open the app](https://glide.exprmnts.fun)** · **[Watch the 66 s video](https://youtu.be/stwbIUHGoTc)** · [For judges: one page](JUDGE.md) · [On-chain proof](docs/PROOF.md) · [Security and 56 attacks](docs/SECURITY.md) · [Benchmark](docs/BENCHMARK.md) · [Spec](spec/glide.md) · [Pitch deck](pitch/Glide-pitch.pdf)
 
 [![ci](https://github.com/nikhil-pn/cardano-devx-2026/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nikhil-pn/cardano-devx-2026/actions/workflows/ci.yml)
 [![Cardano preprod](https://img.shields.io/badge/Cardano-preprod_live-0033ad)](docs/PROOF.md)
 [![Aiken checks](https://img.shields.io/badge/aiken-578_checks_·_0_errors-2ea44f)](on-chain/)
-[![Attacks](https://img.shields.io/badge/attacks-56_tested_·_0_passed-2ea44f)](docs/SECURITY.md)
+[![Attacks](https://img.shields.io/badge/attacks-56_tested_·_all_refused-2ea44f)](docs/SECURITY.md)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 </div>
 
 > [!IMPORTANT]
-> **For judges, in one minute** ([JUDGE.md](JUDGE.md) has each criterion with its evidence):
+> **In one minute** ([JUDGE.md](JUDGE.md) has each criterion with its evidence):
 > - **Live on preprod with three separate wallets** (operator, seller, buyer) and a fourth seller that is a **contracts-library Smart Wallet treasury**. Glide is on its **third deployment (v3)**, after our own review found and fixed a griefing gap; the full proof was re-run on v3 (8 transactions, plus 19 on v2 kept as history) in [PROOF.md](docs/PROOF.md).
 > - **One transaction buys across many lots**, cheapest first: up to **16 buy-outs or 12 partial fills** per transaction ([benchmark](docs/BENCHMARK.md)). Every payment carries its lot's out-ref, so one payment can never count for two lots.
 > - **Try to break it, live:** the app builds an honest buy of the live lot plus **16 attacks** and asks a preprod node to run the real validator. The honest buy passes; all 16 are refused. Nothing is signed or sent.
 > - **56 attacks** in the Aiken suite, each one a test that must fail ([SECURITY.md](docs/SECURITY.md)); 578 checks, 0 errors; CI on every push. A [self-review findings](docs/SECURITY.md#self-review-findings) table lists what we found in our own code and what we fixed.
+> - **Upstream:** building the treasury seller found that a Smart Wallet's stateless spender passes in a permissionless deposit, so it must not be used as a seller credential; Glide uses the stateful `spending_window` instead, and we filed it as [contracts-library #150](https://github.com/input-output-hk/contracts-library/issues/150).
 > - **Built on the toolkit:** `cardano-init` scaffold, contracts-library **Settings** (pause, fee, fee address, 1 h apply delay), **`vesting/linear`** for the price curve, **`authorization`** for key or script sellers, and the **Smart Wallet** as a treasury seller.
+
+<p align="center">
+<a href="https://youtu.be/stwbIUHGoTc"><img src="https://i.ytimg.com/vi/stwbIUHGoTc/maxresdefault.jpg" width="720" alt="Glide in 66 seconds: watch the explainer on YouTube" /></a><br />
+<sub><a href="https://youtu.be/stwbIUHGoTc">Glide in 66 seconds</a> · animated explainer with an AI voice (ElevenLabs)</sub>
+</p>
 
 ![Glide's market: the live best-priced lot beside "Buy ADA in blocks, at a price that slides."](docs/images/market.jpg)
 
