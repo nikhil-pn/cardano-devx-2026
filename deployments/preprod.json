@@ -14,13 +14,22 @@
     "address": "addr_test1wrcpx2nwyej02klv4xekg660zcesmw8z5w0syampqaarfvsdl7dud"
   },
   "glide": {
-    "scriptHash": "79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50",
-    "beaconPolicyId": "79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50",
-    "lotAddress": "addr_test1wpuhzfjs2w8mvlzrh9h9jym3mn28ye2cruhs8wjh2kkn75qwzyxj8"
+    "scriptHash": "d10f4377ab3282bcf188ea9b4a50c5c3442b4977d718a03763ae3e91",
+    "beaconPolicyId": "d10f4377ab3282bcf188ea9b4a50c5c3442b4977d718a03763ae3e91",
+    "lotAddress": "addr_test1wrgs7smh4veg90833r4fkjjschp5g26fwlt33gphvwhraygdwv58m",
+    "version": "v3"
   },
   "testUsd": {
     "policyId": "def68337867cb4f1f95b6b811fedbfcdd7780d10a95cc072077088ea",
     "assetName": "74555344"
   },
-  "settingsLaunchTx": "930e5b51cb378a45be696ca5efba1741c6099b63c2eb0fa24cfc3ab577b871d6"
+  "previous": [
+    {
+      "scriptHash": "79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50",
+      "beaconPolicyId": "79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50",
+      "lotAddress": "addr_test1wpuhzfjs2w8mvlzrh9h9jym3mn28ye2cruhs8wjh2kkn75qwzyxj8",
+      "version": "v2",
+      "retiredBecause": "continuing lot output did not check reference_script (griefing); fixed in v3"
+    }
+  ]
 }
