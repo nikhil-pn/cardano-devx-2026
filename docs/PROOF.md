@@ -3,24 +3,30 @@
 Every transaction below is on the Cardano **preprod** test network. Each was
 built, signed and submitted by the Glide CLI (`off-chain/src/cli.ts`), and the
 CLI checked it on-chain before printing its hash. All of them were re-checked
-through the public Koios API on 13 Dec 2026 and had between 31 and 130
-confirmations.
+through the public Koios API on 13 Dec 2026 and had at least 9 confirmations.
 
 Full deployment record: [`deployments/preprod.json`](../deployments/preprod.json).
+
+**Glide is on its third deployment (v3).** v3 adds one check after a
+self-review: a lot output may not carry a reference script, at create or on a
+partial fill (see [SECURITY.md, self-review findings](SECURITY.md#self-review-findings)).
+v3 uses the same Settings, wallets and tUSD as v2, and the whole proof was run
+again on v3. The v2 transactions are kept below as history.
 
 ## Deployment
 
 | What | Value |
 |---|---|
-| Glide script hash (also the beacon policy) | `79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50` |
-| Lot address | [`addr_test1wpuhzfjs2w8mvlzrh9h9jym3mn28ye2cruhs8wjh2kkn75qwzyxj8`](https://preprod.cardanoscan.io/address/addr_test1wpuhzfjs2w8mvlzrh9h9jym3mn28ye2cruhs8wjh2kkn75qwzyxj8) |
+| Glide v3 script hash (also the beacon policy) | `d10f4377ab3282bcf188ea9b4a50c5c3442b4977d718a03763ae3e91` |
+| Lot address (v3) | [`addr_test1wrgs7smh4veg90833r4fkjjschp5g26fwlt33gphvwhraygdwv58m`](https://preprod.cardanoscan.io/address/addr_test1wrgs7smh4veg90833r4fkjjschp5g26fwlt33gphvwhraygdwv58m) |
+| Glide v2 (retired, history only) | `79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50` at `addr_test1wpuhzfjs2w8mvlzrh9h9jym3mn28ye2cruhs8wjh2kkn75qwzyxj8` |
 | Settings NFT policy | `f0132a6e2664f55beca9b3646b4f16330db8e2a39f027761077a34b2` (name `settings`) |
 | Settings address | [`addr_test1wrcpx2nwyej02klv4xekg660zcesmw8z5w0syampqaarfvsdl7dud`](https://preprod.cardanoscan.io/address/addr_test1wrcpx2nwyej02klv4xekg660zcesmw8z5w0syampqaarfvsdl7dud) |
 | Test stablecoin (tUSD) policy | `def68337867cb4f1f95b6b811fedbfcdd7780d10a95cc072077088ea` |
 | Fee | 25 bps, paid to the operator; changes wait a 1 h apply delay |
 
 The lot address is the Glide script hash with the testnet script-address
-header (`70` + `79712650…3f50`), so anyone can confirm the two match by
+header (`70` + `d10f4377…3e91`), so anyone can confirm the two match by
 decoding the bech32 address.
 
 ## Wallets
@@ -33,7 +39,34 @@ Three separate wallets, so no step is a self-trade.
 | Seller | `addr_test1qpqyz0sq3ahh3n4c87k53c32q5fd8k4k7nlh9xt0layv7gljfun8mwnfuef4m0mqv8u4plyd07ufzcmczyekgz524npqprt5qs` |
 | Buyer | `addr_test1qphkqac3j0cfw6j8566xwk0u72ugqq8nqkpgegze564lpx258l3xa4flgy345na0ajprxl8zpz0tpm90eqctkt2gdf5s2rxcuj` |
 
-## The lifecycle
+## v3: the full proof, re-run
+
+| # | Step | What it proves | Tx |
+|---|---|---|---|
+| 1 | Seller opens lot A: 500 ADA, 0.80 → 0.60 tUSD/ADA over 3 days | Create: beacon minted, Settings read, no reference script on the lot | [`335e62ae…64d6b854`](https://preprod.cardanoscan.io/transaction/335e62aebbabde09759df4ba4e61e18e869aad131b6d9718993f5f8f64d6b854) |
+| 2 | Seller opens lot B: 100 ADA, same curve | Create | [`d37a36c9…4a3f0f4b`](https://preprod.cardanoscan.io/transaction/d37a36c91a1da89ae58144259b6ee6fcb0ced143f262817f354309054a3f0f4b) |
+| 3 | Seller opens lot C: 60 ADA, 0.78 → 0.70 over 3 days | Create (a cheaper lot for the route) | [`a54b6d14…82ca5ddd`](https://preprod.cardanoscan.io/transaction/a54b6d14b71a03417143a45594ca56111b7fd598e052050e0477cf2e82ca5ddd) |
+| 4 | Buyer fills 50 ADA from lot A at 0.799891 | Partial fill: 39.99455 tUSD to the seller + 0.099987 fee in the same tx; lot re-created minus exactly 50 ADA | [`c8ee2c87…8c93b577`](https://preprod.cardanoscan.io/transaction/c8ee2c87c379303e79d0e4cac5ce322d4ec6d6b3a58d94deb5f32e968c93b577) |
+| 5 | Buyer buys 120 ADA across two lots in **one** transaction | Routed buy: lot C bought out (beacon burned) + 60 ADA of lot A; 94.7907 tUSD + 0.236977 fee, average 0.789923 | [`d7e89fca…bbea0527`](https://preprod.cardanoscan.io/transaction/d7e89fca6a52f70cde369e10e64a16966c77f4344edc0db94f12840cbbea0527) |
+| 6 | Seller cancels lot B | Cancel: 100 ADA back, beacon burned, Settings not read | [`8fd1f990…d65abcd4`](https://preprod.cardanoscan.io/transaction/8fd1f990ba87c0b029611f2a12e1514174eaf95772ff870b14c14f5ed65abcd4) |
+| 7 | **Treasury opens a lot**: 100 ADA, 0.80 → 0.60 over 3 days | Script seller (contracts-library Smart Wallet) on v3 | [`7e11d942…aee1d321`](https://preprod.cardanoscan.io/transaction/7e11d942f24d3a32bc3ea1b6873d2173434cf65c956b352976ff584baee1d321) |
+| 8 | Operator buys 20 ADA from the treasury's lot at 0.799973 | Fill of a script seller's lot; 15.99946 tUSD to the treasury payout | [`5808bc1e…6270f22f`](https://preprod.cardanoscan.io/transaction/5808bc1ea117cb5d7951b7b5521d4393e96c899dcb1ecf2d6d3a00616270f22f) |
+
+Lot A (`543d0e976ebac79f39030b58a4e5116b8a229541a187335f302e026a`, 390 ADA left)
+and the treasury's lot (`393f878ede77e13e0cf5d2dbbfb4db5c5f9a8b0b103b3dc35606ea4e`,
+80 ADA left) stay open until 16 Dec 2026, so you can buy from them yourself.
+
+**Try to break it on v3:** `just -f off-chain/Justfile break-it` built an honest
+buy of lot A and 16 attacks, including the new *Weigh the lot down*
+(reference-script griefing). A preprod node accepted the honest buy and refused
+all 16 ([`docs/break-it.json`](break-it.json)). Nothing was signed or sent.
+
+## v2 history
+
+v2 (`79712650…3f50`) was retired for the reference-script gap above. Its
+transactions stay on-chain and are listed here unchanged.
+
+### v2 lifecycle
 
 | # | Step | What it proves | Tx |
 |---|---|---|---|
@@ -46,12 +79,12 @@ Three separate wallets, so no step is a self-trade.
 | 7 | Buyer buys all of lot C | Final fill: beacon burned, the 3 ADA reserve back to the seller, lot closed | [`9dac6d47…d17e4d97`](https://preprod.cardanoscan.io/transaction/9dac6d47716b48329de596160d83848026caf281155fb8b3920dda8bd17e4d97) |
 | 8 | Seller cancels lot B | Cancel: 100 ADA back, beacon burned, without reading Settings | [`55ef60f1…081d5d5b`](https://preprod.cardanoscan.io/transaction/55ef60f1fac85bf07f4cdce2d6a54bec59e6e85b18f1e83ec7b9219a081d5d5b) |
 
-Lot A (`aa3af7d4dded34758749101cd64e1680e3d6e185de7c7fc42e7f3800`) stays open
-until 16 Dec 2026, so you can buy from it yourself.
+v2 lot A (`aa3af7d4dded34758749101cd64e1680e3d6e185de7c7fc42e7f3800`) is
+still on-chain at the v2 address; the app and CLI now read v3.
 
-## New features
+### v2 new features
 
-The routed buy and the treasury seller, on the same deployment.
+The routed buy and the treasury seller, on v2.
 
 | # | Step | What it proves | Tx |
 |---|---|---|---|
@@ -110,4 +143,4 @@ CARDANO_NETWORK=preprod just -f off-chain/Justfile lots
 ```
 
 Or open the lot address on Cardanoscan and look for UTxOs carrying a token of
-policy `79712650…3f50`: each one is a live lot.
+policy `d10f4377…3e91`: each one is a live v3 lot.
