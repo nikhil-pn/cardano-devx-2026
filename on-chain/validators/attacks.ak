@@ -450,6 +450,31 @@ test e03_continuation_with_attacker_stake() fail {
   fill(part, tx)
 }
 
+// E04: a buyer hangs a large reference script on the continuing lot. Nothing
+// is stolen, but every later fill or cancel pays the reference-script fee
+// (griefing). Found by an independent review; refused since v3.
+test e04_continuation_with_reference_script() fail {
+  let weighted = Output { ..continuing(), reference_script: Some(#"deadbeef") }
+  let tx = Transaction {
+    ..control_fill(),
+    outputs: [
+      weighted,
+      tagged(lot_ref(), seller_address(), usd_value(part_pay)),
+      tagged(lot_ref(), test_fee_address(), usd_value(part_fee)),
+    ],
+  }
+  fill(part, tx)
+}
+
+// E05: a lot created with a reference script on it (same griefing, at create).
+test e05_create_with_reference_script() fail {
+  let weighted = Output {
+    ..lot_output(datum(), lot_value()),
+    reference_script: Some(#"deadbeef"),
+  }
+  create(Transaction { ..control_create(), outputs: [weighted] })
+}
+
 // ------------------------------ F. fake lots ----------------------------------
 
 // F01: a UTxO sent to the script address with a lot-shaped datum but no

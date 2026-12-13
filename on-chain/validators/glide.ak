@@ -90,6 +90,8 @@ validator glide(settings_policy: PolicyId, settings_token_name: AssetName) {
           // The lot holds only ADA, the asset for sale and its beacon.
           only_lot_assets(lot_output.value, datum.sell, policy_id, lot_id),
           available(lot_output.value, datum.sell) >= datum.min_tranche,
+          // No reference script rides on the lot (it would raise every later fee).
+          lot_output.reference_script == None,
           // The named seller agreed to this lot.
           is_authorized(datum.seller, tx.extra_signatories, tx.withdrawals),
         }
@@ -273,6 +275,8 @@ fn continues(
     next.address == own_input.output.address,
     next.datum == InlineDatum(same_datum),
     next.value == rest,
+    // A buyer cannot hang a reference script on the lot to grief later fills.
+    next.reference_script == None,
     assets.quantity_of(tx.mint, own_hash, datum.lot_id) == 0,
   }
 }
