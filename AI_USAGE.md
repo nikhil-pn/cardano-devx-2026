@@ -30,7 +30,14 @@ The owner asks in plain words, often voice-typed. The agent reads the library so
 piece, writes the spec, then the validator and its tests, then the off-chain code, and proves each step on a
 Yaci devnet and then on preprod. For the last day, four coding agents worked in parallel on separate files (the
 routed buy, the treasury seller, the attack suite, and *Try to break it*), and the main session reviewed, tested
-and committed their work.
+and committed their work. A fresh agent that was not told what to expect then scored the entry against two rival
+entries; its main finding (the reference-script gap) became v3, and its suggestion to report the Smart Wallet trap
+became [contracts-library #150](https://github.com/input-output-hk/contracts-library/issues/150).
+
+The [66-second explainer](https://youtu.be/stwbIUHGoTc) was made the same way: the agent wrote the script, voiced
+it with ElevenLabs, checked the voice by transcribing it back with Whisper (one line was re-voiced because the
+domain came out wrong), animated it as an HTML timeline in the app's own theme with real screenshots, and
+rendered it frame by frame in headless Chrome. The numbers on screen are the real preprod transactions.
 
 ## How each part was checked
 | Part | How it was checked | Where |
@@ -52,7 +59,7 @@ and committed their work.
 | The brief for the treasury asked for the Smart Wallet's own script as the seller | the agent reading the library's spec before building | the wallet has no withdraw handler; the stateless spenders would let anyone cancel the lot; the stateful spending-window script is used, and the reason is in the spec |
 | The hosted app first opened on a bare "provider needed" form | the owner, on his phone | a landing page with the one-line pitch, an example lot and how a sale works, above the key form |
 | The provider form offered Blockfrost first, which no longer gives out keys | trying the hosted site | Demeter first |
-| A deploy was first built with a provider key inside the public bundle | Claude Code's own safety check refused the deploy | the hosted bundle is built with no key; each visitor brings their own |
+| A deploy was first built with a provider key inside the public bundle | Claude Code's own safety check refused the deploy | the bundle is built with no key; with the owner's OK the key went into a Vercel server variable behind a forwarder that allows only Glide's reads, evaluation and submission ([`hosting/`](hosting/README.md)) |
 
 ## What the agent did not do
 It did not decide what Glide is for or who it serves, solve a human check, or type passwords or codes. Every key
