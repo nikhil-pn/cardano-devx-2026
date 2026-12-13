@@ -1,0 +1,26 @@
+{
+  "network": "preprod",
+  "settings": {
+    "seedUtxo": {
+      "txHash": "43c8eac0ce1375b28845974ab7693f21c52a50291fe06dd740655db86a2f3dc2",
+      "outputIndex": 0
+    },
+    "authKeyHash": "40413e008f6f78ceb83fad48e22a0512d3dab6f4ff72996fff48cf23",
+    "applyDelay": 0
+  },
+  "settingsNft": {
+    "policyId": "7d9f016000f4976d74e07b756a4bd85751c9b3fd29078e39662b29a6",
+    "tokenName": "73657474696e6773",
+    "address": "addr_test1wp7e7qtqqr6fwmt5upah26jtmpt4rjdnl55s0r3evc4jnfsvh2k9s"
+  },
+  "glide": {
+    "scriptHash": "c8765053c99e898906813156c8f7fae6b406f0c5f227c0e9e9abfd86",
+    "beaconPolicyId": "c8765053c99e898906813156c8f7fae6b406f0c5f227c0e9e9abfd86",
+    "lotAddress": "addr_test1wry8v5znex0gnzgxsyc4dj8hltntgphschez0s8fax4lmpssy75rr"
+  },
+  "testUsd": {
+    "policyId": "def68337867cb4f1f95b6b811fedbfcdd7780d10a95cc072077088ea",
+    "assetName": "74555344"
+  },
+  "settingsLaunchTx": "339f67c6fe1b5a93ba8ae238cc045fd86765665bd0615e457a2aa693ad4cce54"
+}
