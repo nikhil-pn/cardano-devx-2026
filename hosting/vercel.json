@@ -1,0 +1,4 @@
+{
+  "cleanUrls": true,
+  "rewrites": [{ "source": "/api/bf/:path*", "destination": "/api/bf?p=:path*" }]
+}
