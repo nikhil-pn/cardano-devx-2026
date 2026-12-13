@@ -199,6 +199,17 @@ Changes go through `propose` then `apply` after the configured delay.
   address, so when `buy` is ADA the ledger's minimum output (about 1 ADA) sets
   a floor on every fill's cost. Small fills pay proportionally more; batching
   fees per block is future work.
+- **Script sellers and smart wallets.** `is_authorized` accepts a script
+  seller when a withdrawal from that script is in the transaction. A
+  contracts-library Smart Wallet cannot be the seller directly: its validator
+  has no withdraw handler. Its stateless delegated spenders are unsafe as
+  sellers too: they approve any transaction that spends the wallet UTxO,
+  including a permissionless `Deposit`, which would let anyone cancel the lot
+  and take its value, since `Cancel` does not fix where the value goes. The
+  safe choice is a stateful spender whose state only a members-signed `Spend`
+  can move (`spending_window`); that is what the preprod treasury uses.
+  Treasury lots must not pay out to the wallet address, because an output
+  there without the wallet NFT can never be spent.
 - **Funds sent without a valid datum** to the script address cannot be spent
   by anyone. Funds with a lot-shaped datum but no beacon can be recovered by the
   `seller` named in that datum (cancel without a burn).
