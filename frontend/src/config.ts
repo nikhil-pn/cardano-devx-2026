@@ -105,7 +105,8 @@ export function envProviderConfigured(network: NetworkName): boolean {
   return (
     trimmed(env.VITE_PROVIDER_URL) !== "" ||
     (network === "devnet" && trimmed(__ROOT_INDEXER_URL__) !== "") ||
-    (network !== "devnet" && (trimmed(env.VITE_DEMETER_API_KEY) !== "" || trimmed(env.VITE_BLOCKFROST_PROJECT_ID) !== ""))
+    (network !== "devnet" &&
+      (trimmed(env.VITE_DEMETER_API_KEY) !== "" || trimmed(env.VITE_BLOCKFROST_PROJECT_ID) !== "" || trimmed(env.VITE_SHARED_PROVIDER_URL) !== ""))
   );
 }
 
@@ -138,6 +139,10 @@ export function chooseProvider(network: NetworkName, stored: StoredKey | null): 
     }
     return blockfrost(network, stored.value, "browser");
   }
+  // Last resort for the hosted demo: a same-origin proxy that holds a provider
+  // key on the server (never in this bundle). A key set above always wins.
+  const shared = trimmed(env.VITE_SHARED_PROVIDER_URL);
+  if (shared) return { provider: new BlockfrostProvider(shared), label: "shared demo endpoint", source: "env" };
   return null;
 }
 
