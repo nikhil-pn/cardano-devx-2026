@@ -55,16 +55,61 @@ function useNow(intervalMs = 1000): number {
   return now;
 }
 
+const REPO_URL = "https://github.com/nikhil-pn/cardano-devx-2026";
+
+/** Glide's dotted pixel mark: a block of dots sliding down a step, one lit. */
+export function Mark({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={(size * 18) / 16} viewBox="0 0 16 18" aria-hidden="true" focusable="false">
+      <g fill="currentColor">
+        <rect x="1" y="0" width="3" height="3" />
+        <rect x="7" y="2" width="3" height="3" />
+        <rect x="1" y="6" width="3" height="3" />
+        <rect x="7" y="8" width="3" height="3" />
+        <rect x="1" y="12" width="3" height="3" />
+      </g>
+      <rect x="13" y="14" width="3" height="3" fill="var(--lime)" />
+    </svg>
+  );
+}
+
 export function App() {
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo" aria-hidden="true" />
-          <span className="name">Glide</span>
-          <span className="sub">Dutch-auction block desk on Cardano</span>
+      <svg className="svgdefs" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="fractal-noise-glass" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.12 0.12" numOctaves={1} result="warp" />
+            <feDisplacementMap xChannelSelector="R" yChannelSelector="G" scale={30} in="SourceGraphic" in2="warp" />
+          </filter>
+        </defs>
+      </svg>
+      <header className="navwrap">
+        <div className="wrap">
+          <div className="navrow">
+            <a href="./" className="mark" aria-label="Glide, home">
+              <Mark />
+              <span className="wordmark">glide</span>
+            </a>
+            <div id="nav-slot" />
+            <div className="nav-right">
+              <a className="nav-icon" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="Source code on GitHub">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    fill="currentColor"
+                    d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"
+                  />
+                </svg>
+              </a>
+              <div id="wallet-slot" />
+            </div>
+          </div>
         </div>
-        <div id="wallet-slot" />
+        <div className="glasshost" aria-hidden="true">
+          <div className="glassclip">
+            <div className="glass-effect" />
+          </div>
+        </div>
       </header>
       {!blueprintBundled ? (
         <Blocker title="No validator blueprint in this build">
@@ -83,10 +128,57 @@ export function App() {
       ) : (
         <Desk deployment={deploymentState.deployment} />
       )}
-      <footer className="foot dim">
-        Glide is test software on a test network. The contracts and the contracts-library Settings it uses are not audited.
-      </footer>
+      <SiteFooter />
     </div>
+  );
+}
+
+function SiteFooter() {
+  const goTo = (tab: Tab) => window.dispatchEvent(new CustomEvent<Tab>("glide:tab", { detail: tab }));
+  return (
+    <footer className="site-foot">
+      <div className="band" aria-hidden="true">
+        <div className="dither">
+          <div className="dither-src" />
+        </div>
+      </div>
+      <div className="wrap">
+        <div className="foot-cols">
+          <div>
+            <div className="band-mark">
+              <Mark size={14} />
+              <span className="name">glide</span>
+            </div>
+            <p className="foot-desc">
+              Sell ADA in blocks at a price that slides to your floor. Test software on a test network: the contracts and the contracts-library
+              Settings it uses are not audited.
+            </p>
+          </div>
+          <nav className="foot-col" aria-label="Product">
+            <h2 className="lbl">Product</h2>
+            <button onClick={() => goTo("market")}>Market</button>
+            <button onClick={() => goTo("sell")}>Sell</button>
+            <button onClick={() => goTo("mine")}>My lots</button>
+            <button onClick={() => goTo("faucet")}>Faucet</button>
+          </nav>
+          <nav className="foot-col" aria-label="Network">
+            <h2 className="lbl">Network</h2>
+            <a href="https://docs.cardano.org/cardano-testnets/environments" target="_blank" rel="noreferrer">
+              Cardano preprod
+            </a>
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
+              Source code
+            </a>
+          </nav>
+        </div>
+        <div className="footrow">
+          <span className="lbl">© {new Date().getFullYear()} Glide · Cardano DevEx Hackathon</span>
+          <a className="lbl" href={REPO_URL} target="_blank" rel="noreferrer">
+            github.com/nikhil-pn/cardano-devx-2026
+          </a>
+        </div>
+      </div>
+    </footer>
   );
 }
 
@@ -108,7 +200,18 @@ type WalletState = { id: string; name: string; api: Cip30WalletApi; problem: str
 function Desk({ deployment }: { deployment: Deployment }) {
   const now = useNow();
   const network = deployment.network;
-  const [tab, setTab] = useState<Tab>("market");
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    return t === "sell" || t === "mine" || t === "faucet" ? t : "market";
+  });
+  useEffect(() => {
+    const onTab = (e: Event) => {
+      setTab((e as CustomEvent<Tab>).detail);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    window.addEventListener("glide:tab", onTab);
+    return () => window.removeEventListener("glide:tab", onTab);
+  }, []);
   const [storedKey, setStoredKey] = useState<StoredKey | null>(() => loadStoredKey());
 
   // ---- provider + network
@@ -366,26 +469,41 @@ function Desk({ deployment }: { deployment: Deployment }) {
           />
         ) : (
           <>
-            <nav className="tabs" role="tablist">
-              {(
-                [
-                  ["market", `Market${lots ? ` (${adaLots.length})` : ""}`],
-                  ["sell", "Sell"],
-                  ["mine", `My lots${wallet && snapshot ? ` (${myLots.length})` : ""}`],
-                  ["faucet", "Faucet"],
-                ] as [Tab, string][]
-              ).map(([t, label]) => (
-                <button key={t} role="tab" aria-selected={tab === t} className={`tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
-                  {label}
-                </button>
-              ))}
+            <TabNav
+              tab={tab}
+              onTab={setTab}
+              items={[
+                ["market", `Market${lots ? ` (${adaLots.length})` : ""}`],
+                ["sell", "Sell"],
+                ["mine", `My lots${wallet && snapshot ? ` (${myLots.length})` : ""}`],
+                ["faucet", "Faucet"],
+              ]}
+            />
+
+            {tab === "market" && (
+              <Hero
+                featured={adaLots[0] ?? null}
+                lotCount={adaLots.length}
+                totalAvailable={totalAvailable}
+                feeBps={params ? params.feeBps : null}
+                paused={!!params?.paused}
+                loading={!lots && !lotsError}
+                now={now}
+                network={network}
+                tusdUnit={TUSD?.unit ?? null}
+                onBuy={setSelected}
+              />
+            )}
+
+            <div className="tabs">
+              <span className="lbl">{TAB_TITLES[tab]}</span>
               <div className="grow" />
               {snapshot && (
                 <span className="balances mono dim">
                   {fmtUnits(snapshot.lovelace)} ADA · {TUSD ? fmtUnits(snapshot.tokens.get(TUSD.unit) ?? 0n) : "–"} tUSD
                 </span>
               )}
-            </nav>
+            </div>
 
             {tab === "market" && (
               <section>
@@ -394,7 +512,7 @@ function Desk({ deployment }: { deployment: Deployment }) {
                   tranche at the current price; the seller is paid in the same transaction. There is no pool, so the price you see does not move
                   with the size you buy.
                   {lots && adaLots.length > 0 && (
-                    <span className="mono"> {fmtUnits(totalAvailable, { minFrac: 0 })} ADA on offer across {adaLots.length} lots.</span>
+                    <span className="mono"> {fmtUnits(totalAvailable, { minFrac: 0 })} ADA on offer across {adaLots.length} {adaLots.length === 1 ? "lot" : "lots"}.</span>
                   )}
                 </p>
                 {lotsError && <div className="banner warn">Could not load lots: {lotsError}</div>}
@@ -409,8 +527,8 @@ function Desk({ deployment }: { deployment: Deployment }) {
                       network={network}
                       tusdUnit={TUSD?.unit ?? null}
                       mine={!!snapshot?.paymentKeyHash && lot.datum.seller.hash === snapshot.paymentKeyHash}
-                      actions={
-                        <button className="btn primary small" onClick={() => setSelected(lot)} disabled={params?.paused}>
+                      cta={
+                        <button className="btn primary" onClick={() => setSelected(lot)} disabled={params?.paused}>
                           Buy
                         </button>
                       }
@@ -508,4 +626,141 @@ function WalletPortal({ children }: { children: React.ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setSlot(document.getElementById("wallet-slot")), []);
   return slot ? createPortal(children, slot) : null;
+}
+
+const TAB_TITLES: Record<Tab, string> = {
+  market: "Open lots",
+  sell: "Open a lot",
+  mine: "Your lots",
+  faucet: "Test stablecoin",
+};
+
+const TAB_ICONS: Record<Tab, React.ReactNode> = {
+  market: (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M12 3 3 8l9 5 9-5-9-5Z" />
+      <path d="m3 13 9 5 9-5" />
+    </svg>
+  ),
+  sell: (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8M8 12h8" />
+    </svg>
+  ),
+  mine: (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3" y="6" width="18" height="13" rx="2" />
+      <path d="M16 12.5h2M3 9h18" />
+    </svg>
+  ),
+  faucet: (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" />
+    </svg>
+  ),
+};
+
+/** Desktop: pill nav portalled into the glass bar. Mobile: fixed bottom tab bar. */
+function TabNav({ tab, onTab, items }: { tab: Tab; onTab: (t: Tab) => void; items: [Tab, string][] }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById("nav-slot")), []);
+  const desktop = (
+    <nav className="nav" aria-label="Primary" role="tablist">
+      {items.map(([t, label]) => (
+        <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "active" : undefined} onClick={() => onTab(t)}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+  return (
+    <>
+      {slot && createPortal(desktop, slot)}
+      <nav className="tabbar" aria-label="Sections">
+        <ul className="tabbar-row">
+          {items.map(([t, label]) => (
+            <li key={t}>
+              <button className={tab === t ? "active" : undefined} aria-current={tab === t ? "page" : undefined} onClick={() => onTab(t)}>
+                <span className="tab-ico">{TAB_ICONS[t]}</span>
+                <span className="tab-lbl">{label.replace(/ \(\d+\)$/, "")}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  );
+}
+
+function Hero({
+  featured,
+  lotCount,
+  totalAvailable,
+  feeBps,
+  paused,
+  loading,
+  now,
+  network,
+  tusdUnit,
+  onBuy,
+}: {
+  featured: Lot | null;
+  lotCount: number;
+  totalAvailable: bigint;
+  feeBps: bigint | null;
+  paused: boolean;
+  loading: boolean;
+  now: number;
+  network: Deployment["network"];
+  tusdUnit: string | null;
+  onBuy: (lot: Lot) => void;
+}) {
+  return (
+    <section className="hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title" className="hero-h1" aria-label="Buy ADA in blocks, at a price that slides.">
+          <span aria-hidden="true">
+            Buy ADA in <span className="px-grid">blocks</span>, at a price that <span className="px-square">slides.</span>
+          </span>
+        </h1>
+        <ul className="ws">
+          <li>
+            -- <b>No pool</b>, so the price does not move with your size.
+          </li>
+          <li>
+            -- The seller is <b>paid</b> in the same transaction.
+          </li>
+          <li>
+            -- Sellers <b>cancel</b> any time, even while the protocol is paused.
+          </li>
+        </ul>
+        <div className="hero-meta">
+          <span className={`chip ${paused ? "chip-down" : "chip-data"}`}>{paused ? "Protocol paused" : "Protocol live"}</span>
+          <span className="chip">
+            {lotCount} {lotCount === 1 ? "lot" : "lots"} · {fmtUnits(totalAvailable, { minFrac: 0 })} ADA
+          </span>
+          {feeBps !== null && <span className="chip">Fee {(Number(feeBps) / 100).toFixed(2)}%</span>}
+        </div>
+      </div>
+      <div className="hero-side">
+        {featured ? (
+          <LotCard
+            lot={featured}
+            now={now}
+            network={network}
+            tusdUnit={tusdUnit}
+            featured
+            cta={
+              <button className="btn primary" onClick={() => onBuy(featured)} disabled={paused}>
+                {paused ? "Paused" : "Buy at this price"}
+              </button>
+            }
+          />
+        ) : (
+          <div className="card empty">{loading ? "Loading lots…" : "No open lots yet. Open one from Sell."}</div>
+        )}
+      </div>
+    </section>
+  );
 }
