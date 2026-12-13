@@ -16,7 +16,7 @@ import { createPortal } from "react-dom";
 
 import { BuyPanel } from "./components/BuyPanel";
 import { LotCard } from "./components/LotCard";
-import { HowItWorks, Landing, ONE_LINER } from "./components/Landing";
+import { Explainer, HowItWorks, Landing, ONE_LINER } from "./components/Landing";
 import { RoutePanel } from "./components/RoutePanel";
 import { BreakIt } from "./components/BreakIt";
 import { type Activity, ActivityLog, Faucet, ProtocolBar, ProviderSetup, WalletControl } from "./components/Panels";
@@ -500,6 +500,7 @@ function Desk({ deployment }: { deployment: Deployment }) {
               />
             )}
             {tab === "market" && <HowItWorks />}
+            {tab === "market" && <Explainer />}
 
             <div className="tabs">
               <span className="lbl">{TAB_TITLES[tab]}</span>

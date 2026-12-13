@@ -107,6 +107,36 @@ const STEPS: [string, string, string][] = [
   ["03", "Anyone buys a slice", "A buyer pays the price of the moment. The seller is paid in that same transaction."],
 ];
 
+export const VIDEO_ID = "stwbIUHGoTc";
+
+/** The 66-second explainer, loaded from YouTube only when the visitor presses play. */
+export function Explainer() {
+  const [play, setPlay] = useState(false);
+  return (
+    <section id="explainer" className="landing-video" aria-label="Glide in 66 seconds">
+      <span className="lbl">Glide in 66 seconds</span>
+      <div className="landing-video-frame">
+        {play ? (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0`}
+            title="Glide in 66 seconds"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowFullScreen
+          />
+        ) : (
+          <button type="button" className="landing-video-poster" onClick={() => setPlay(true)} aria-label="Play the Glide explainer video">
+            <img src={`https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg`} alt="" loading="lazy" />
+            <span className="landing-video-play" aria-hidden="true">▶</span>
+          </button>
+        )}
+      </div>
+      <p className="dim mono landing-video-note">
+        Also on <a href={`https://youtu.be/${VIDEO_ID}`} target="_blank" rel="noreferrer">YouTube</a>.
+      </p>
+    </section>
+  );
+}
+
 export function HowItWorks() {
   return (
     <section className="landing-steps" aria-label="How a sale works">
@@ -154,6 +184,9 @@ export function Landing({ children }: { children: ReactNode }) {
             <a className="btn ghost" href="https://github.com/nikhil-pn/cardano-devx-2026" target="_blank" rel="noreferrer">
               Read the code
             </a>
+            <a className="btn ghost" href="#explainer">
+              Watch 66 s
+            </a>
           </div>
         </div>
         <div className="hero-side">
@@ -162,6 +195,7 @@ export function Landing({ children }: { children: ReactNode }) {
       </section>
 
       <HowItWorks />
+      <Explainer />
 
       <section id="open-market" className="landing-open">
         <span className="lbl">Open the live market</span>
