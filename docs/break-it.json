@@ -1,0 +1,248 @@
+{
+  "ranAt": "2026-12-13T11:59:25.432Z",
+  "network": "preprod",
+  "script": "79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50",
+  "lot": {
+    "id": "aa3af7d4dded34758749101cd64e1680e3d6e185de7c7fc42e7f3800",
+    "utxo": "88dbc2bc53065122385ccb07aac8edf91b259b4c095e085baabdeac2c6e9123c#4"
+  },
+  "results": [
+    {
+      "id": "honest",
+      "name": "Honest buy",
+      "explanation": "Buys the minimum slice of lot aa3af7d4 at the current price, with the fee. This one should pass.",
+      "expect": "ok",
+      "verdict": {
+        "ok": true,
+        "scriptRefused": false,
+        "message": "lot validator #0 passed (561433 mem, 207957350 cpu)"
+      },
+      "pass": true
+    },
+    {
+      "id": "underpay",
+      "name": "Underpay the seller",
+      "explanation": "Pays the seller 1 unit less than the price of the slice.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "no-fee",
+      "name": "Skip the protocol fee",
+      "explanation": "Leaves out the fee output to the Settings fee address.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "short-fee",
+      "name": "Pay a smaller fee",
+      "explanation": "Pays the fee address 1 unit less than the fee the Settings rate asks for.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "untagged",
+      "name": "Untagged payment",
+      "explanation": "Pays the seller the right amount but without the lot's out-ref tag, so the payment could be counted for another lot too.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "double",
+      "name": "One payment for two lots",
+      "explanation": "Buys from two lots in one transaction but pays only the first one (the double-satisfaction attack).",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "steal-rest",
+      "name": "Take ADA from the lot",
+      "explanation": "Re-creates the lot with 1 ADA less than it should hold and keeps that ADA.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "floor",
+      "name": "Lower the floor",
+      "explanation": "Re-creates the lot with its floor price cut in half, so later buyers pay less.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "start-price",
+      "name": "Rewrite the start price",
+      "explanation": "Re-creates the lot with a lower start price, so the curve restarts lower.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "redirect",
+      "name": "Redirect the payout",
+      "explanation": "Sends the seller's payment to the buyer's own address instead of the lot's payout address.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "seller-change",
+      "name": "Change the seller",
+      "explanation": "Re-creates the lot naming the buyer as its payout address, hijacking every later payment.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "dust",
+      "name": "Buy less than the minimum slice",
+      "explanation": "Buys one unit below the lot's minimum tranche.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "beacon",
+      "name": "Carry off the beacon",
+      "explanation": "Re-creates the lot without its beacon token and sends the beacon to the buyer.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "burn-partial",
+      "name": "Burn the beacon on a partial fill",
+      "explanation": "Buys a slice, burns the beacon and leaves the rest of the lot behind as an untracked UTxO.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "no-clock",
+      "name": "Leave out the time",
+      "explanation": "Builds the fill with no validity start, so the script cannot know the current price.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: a check failed (explicit fail)"
+      },
+      "pass": true
+    },
+    {
+      "id": "no-settings",
+      "name": "Hide the Settings",
+      "explanation": "Leaves out the Settings reference input that carries the fee and the pause switch.",
+      "expect": "refused",
+      "verdict": {
+        "ok": false,
+        "scriptRefused": true,
+        "failed": [
+          "spend:0"
+        ],
+        "message": "lot validator #0: Expected a non-empty list but got an empty one"
+      },
+      "pass": true
+    }
+  ]
+}

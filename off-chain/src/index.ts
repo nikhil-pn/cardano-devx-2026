@@ -8,3 +8,4 @@
 // subpath so they never reach a browser bundle.
 export * from "./glide.js";
 export * from "./settings.js";
+export * from "./attacks.js";
