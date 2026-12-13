@@ -146,6 +146,10 @@ just -f off-chain/Justfile pause                 # cancels still work
   round trips; the beacon name matches the on-chain hash.
 - **Devnet (Yaci DevKit):** the end-to-end run above.
 
+Last full `just test` run (13 Dec 2026, Aiken v1.1.24, Node 24, Yaci DevKit 0.12): 546 Aiken
+checks with 0 errors (51 of them Glide's own: 39 validator, 12 price maths), 19 off-chain unit
+tests, and the devnet lifecycle test (about 6.5 minutes), all passing.
+
 ## Layout
 
 ```
