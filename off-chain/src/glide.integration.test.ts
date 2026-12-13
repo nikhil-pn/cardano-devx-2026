@@ -17,6 +17,8 @@ import { launchSettings, ProtocolSettings } from "./settings.js";
 //   4. the operator pauses: a fill is refused, yet the seller can still
 //      cancel a second lot
 //   5. unpaused, the buyer takes the rest; the lot closes and its beacon burns
+//   6. a routed buy: three lots at different prices, ONE transaction buys out
+//      the two cheapest (two beacons burned) and part of the third
 //
 // Runs only when a devnet is up (INDEXER_URL) and the blueprint is bundled;
 // otherwise it skips. CARDANO_INIT_REQUIRE_DEVNET turns that skip into a
@@ -114,14 +116,14 @@ async function poll<T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 60, 
       expect((await settings.read()).params.paused).toBe(paused);
     };
 
-    const openLot = async (ada: bigint): Promise<Lot> => {
+    const openLot = async (ada: bigint, priceStart = 500_000n, priceFloor = 400_000n): Promise<Lot> => {
       const now = await sellerGlide.pricingTime();
       const { built, lotId } = await sellerGlide.createLot(
         {
           sell: ADA,
           buy: usdAsset,
-          priceStart: 500_000n,
-          priceFloor: 400_000n,
+          priceStart,
+          priceFloor,
           priceDenom: 1_000_000n,
           startTime: now,
           endTime: now + 30 * 60_000,
@@ -179,5 +181,27 @@ async function poll<T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 60, 
       await provider.fetchAddressUTxOs(buyer.address),
     );
     expect(holders.some((u) => u.output.amount.some((a) => a.unit === beacon))).toBe(false);
+
+    // 6. Routed buy across three lots in one transaction.
+    const cheap = await openLot(40_000_000n, 420_000n, 400_000n);
+    const mid = await openLot(60_000_000n, 460_000n, 440_000n);
+    const dear = await openLot(80_000_000n, 500_000n, 480_000n);
+    const sellerUsdBefore = await usdAt(seller.address);
+    const feeBefore = await usdAt(operator.address);
+    const plan = await buyerGlide.planRoute(150_000_000n, { sell: ADA, buy: usdAsset });
+    expect(plan.slices.map((s) => s.lot.datum.lotId)).toEqual([cheap.datum.lotId, mid.datum.lotId, dear.datum.lotId]);
+    expect(plan.slices.map((s) => s.amount)).toEqual([40_000_000n, 60_000_000n, 50_000_000n]);
+    expect(plan.slices.map((s) => s.final)).toEqual([true, true, false]);
+    const routed = await buyerGlide.routeFill(plan);
+    await waitForTx(provider, await signAndSubmit(routed.built));
+    expect(routed.route.amount).toBe(150_000_000n);
+    // Each seller payment and each fee landed, tagged per lot, in one tx.
+    expect(await usdAt(seller.address)).toBe(sellerUsdBefore + routed.route.payment);
+    expect(await usdAt(operator.address)).toBe(feeBefore + routed.route.fee);
+    expect(await buyerGlide.findLot(cheap.datum.lotId)).toBeUndefined();
+    expect(await buyerGlide.findLot(mid.datum.lotId)).toBeUndefined();
+    const dearAfter = await buyerGlide.findLot(dear.datum.lotId);
+    expect(dearAfter?.available).toBe(30_000_000n);
+    expect(dearAfter?.datum).toEqual(dear.datum);
   }, 900_000);
 });

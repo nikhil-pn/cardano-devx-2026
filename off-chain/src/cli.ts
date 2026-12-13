@@ -39,6 +39,7 @@ import { launchSettings, type SettingsDeployment, settingsRefFor } from "./setti
 //   npx tsx src/cli.ts create <ADA> <startPrice> <floorPrice> <minutes> [minTrancheADA]
 //   npx tsx src/cli.ts lots
 //   npx tsx src/cli.ts fill <lotId> <ADA|all>
+//   npx tsx src/cli.ts route <ADA> [maxPrice] [--dry]  # one tx across the cheapest lots
 //   npx tsx src/cli.ts cancel <lotId>
 //
 // Prices are tUSD per ADA, e.g. 0.45. On chain they are kept as integers:
@@ -292,6 +293,33 @@ async function fill(lotId: string, amount: string): Promise<void> {
   console.log(`  tx: ${built.txHash}`);
 }
 
+async function route(ada: string, maxPrice?: string, dry = false): Promise<void> {
+  const { contract, provider, wallet } = await connect();
+  const plan = await contract.planRoute(toMicro(ada), {
+    sell: ADA,
+    buy: usdAsset(),
+    ...(maxPrice ? { maxPrice: { num: toMicro(maxPrice), denom: MICRO } } : {}),
+  });
+  if (plan.slices.length === 0) throw new Error("No lot can fill this route (check the price cap and the open lots)");
+  const lines = plan.slices.map(
+    (s) =>
+      `  ${s.lot.datum.lotId.slice(0, 12)}…  ${fromMicro(s.amount).padStart(8)} ADA @ ${fromMicro(s.price)}  = ${fromMicro(s.payment)} tUSD${s.final ? "  (buys the lot out)" : ""}`,
+  );
+  console.log(`Route for ${ada} ADA across ${plan.slices.length} lot(s):\n${lines.join("\n")}`);
+  console.log(
+    `  total ${fromMicro(plan.amount)} ADA for ${fromMicro(plan.payment)} tUSD + ${fromMicro(plan.fee)} fee, average ${fromMicro(plan.averagePrice)} tUSD/ADA`,
+  );
+  if (plan.unfilled > 0n) console.log(`  not routed: ${fromMicro(plan.unfilled)} ADA (price cap, tranches or liquidity)`);
+  if (dry) return;
+  const { built, route: done } = await contract.routeFill(plan);
+  await built.sign();
+  await built.submit();
+  await waitForTx(provider, built.txHash, await wallet.getChangeAddress());
+  console.log(`Bought ${fromMicro(done.amount)} ADA from ${done.slices.length} lots in ONE transaction.`);
+  console.log(`  paid ${fromMicro(done.payment)} tUSD to sellers + ${fromMicro(done.fee)} fee (avg ${fromMicro(done.averagePrice)})`);
+  console.log(`  tx: ${built.txHash}`);
+}
+
 async function cancel(lotId: string): Promise<void> {
   const { contract, provider, wallet, lot } = await requireLot(lotId);
   const built = await contract.cancel(lot);
@@ -334,12 +362,18 @@ async function main(): Promise<void> {
     case "fill":
       if (args.length < 2) throw new Error("usage: fill <lotId> <ADA|all>");
       return fill(args[0]!, args[1]!);
+    case "route": {
+      const dry = args.includes("--dry");
+      const rest = args.filter((a) => a !== "--dry");
+      if (!rest[0]) throw new Error("usage: route <ADA> [maxPrice] [--dry]");
+      return route(rest[0], rest[1], dry);
+    }
     case "cancel":
       if (!args[0]) throw new Error("usage: cancel <lotId>");
       return cancel(args[0]);
     default:
       throw new Error(
-        `Unknown command "${command}". Use: status | settings-init | pause | unpause | set-fee | mint-usd | create | lots | publish | fill | cancel`,
+        `Unknown command "${command}". Use: status | settings-init | pause | unpause | set-fee | mint-usd | create | lots | publish | fill | route | cancel`,
       );
   }
 }
