@@ -93,7 +93,7 @@ export function ProtocolBar({
 // ------------------------------------------------------------------ provider key
 
 export function ProviderSetup({ network, onSave, error }: { network: NetworkName; onSave: (key: StoredKey) => void; error: string | null }) {
-  const [kind, setKind] = useState<ProviderKeyKind>("blockfrost");
+  const [kind, setKind] = useState<ProviderKeyKind>("demeter");
   const [value, setValue] = useState("");
   return (
     <section className="card narrow">
@@ -114,13 +114,13 @@ export function ProviderSetup({ network, onSave, error }: { network: NetworkName
         <label className="field">
           <span>Provider</span>
           <select value={kind} onChange={(e) => setKind(e.target.value as ProviderKeyKind)}>
+            <option value="demeter">Demeter Blockfrost-compatible API key (free at demeter.run)</option>
             <option value="blockfrost">Blockfrost project id (starts with &quot;{network}&quot;)</option>
-            <option value="demeter">Demeter Blockfrost-compatible API key</option>
           </select>
         </label>
         <label className="field">
           <span>Key</span>
-          <input type="password" autoComplete="off" className="mono" value={value} onChange={(e) => setValue(e.target.value)} placeholder={kind === "blockfrost" ? `${network}…` : "dmtr_…"} />
+          <input type="password" autoComplete="off" className="mono" value={value} onChange={(e) => setValue(e.target.value)} placeholder={kind === "blockfrost" ? `${network}…` : "Demeter key"} />
         </label>
         <div className="panel-actions">
           <button className="btn primary" type="submit" disabled={!value.trim()}>
