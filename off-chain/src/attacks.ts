@@ -95,7 +95,7 @@ export type FillShape = {
   redeemerAmount: bigint;
   payout: { address: string; value: Map<string, bigint>; tagged: boolean } | null;
   fee: { address: string; value: Map<string, bigint>; tagged: boolean } | null;
-  rest: { address: string; value: Map<string, bigint>; datum: LotDatum } | null;
+  rest: { address: string; value: Map<string, bigint>; datum: LotDatum; withScriptRef?: boolean } | null;
   /** Extra outputs (e.g. a beacon carried off to the attacker). */
   extra: { address: string; value: Map<string, bigint> }[];
   /** Beacons burned in this transaction. */
@@ -152,6 +152,7 @@ export function shapeParts(shape: FillShape, contract: GlideContract): TxPart[] 
         address: shape.rest.address,
         value: toAssets(shape.rest.value),
         datum: { type: "inline", data: lotDatumToData(shape.rest.datum) },
+        ...(shape.rest.withScriptRef ? { scriptRef: script } : {}),
       }),
     );
   }
@@ -262,6 +263,13 @@ export const MUTATIONS: Mutation[] = [
     name: "Burn the beacon on a partial fill",
     explanation: "Buys a slice, burns the beacon and leaves the rest of the lot behind as an untracked UTxO.",
     apply: (s, env) => (s.rest ? { ...s, rest: { ...s.rest, value: add(s.rest.value, env.beaconUnit, -1n) }, burn: [s.lot.datum.lotId] } : s),
+  },
+  {
+    id: "ref-script",
+    name: "Weigh the lot down",
+    explanation:
+      "Re-creates the lot exactly, but hangs a large reference script on it, so every later buyer and the seller's cancel pay the reference-script fee (griefing). Refused since v3.",
+    apply: (s) => (s.rest ? { ...s, rest: { ...s.rest, withScriptRef: true } } : s),
   },
   {
     id: "no-clock",

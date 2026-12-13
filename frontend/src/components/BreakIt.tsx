@@ -16,7 +16,7 @@ type Props = {
 };
 
 /**
- * "Try to break it": builds an honest buy of the live lot and 15 attacks on
+ * "Try to break it": builds an honest buy of the live lot and 16 attacks on
  * it, and asks a Cardano node, through the provider's evaluate endpoint, what
  * the Glide validator says about each. Nothing is signed or sent.
  */
@@ -53,7 +53,7 @@ export function BreakIt({ contract, network, payerAddress }: Props) {
         <div>
           <h3>Try to break it</h3>
           <p className="dim">
-            One honest buy of the live lot, then 15 ways to cheat it. Each transaction is built in your browser and checked by a Cardano preprod
+            One honest buy of the live lot, then 16 ways to cheat it. Each transaction is built in your browser and checked by a Cardano preprod
             node running the Glide validator. Nothing is signed or sent.
           </p>
         </div>
