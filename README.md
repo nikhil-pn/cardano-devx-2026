@@ -76,23 +76,34 @@ See [`deployments/preprod.json`](deployments/preprod.json) for the full record.
 
 | Item | Value |
 |------|-------|
-| Glide script hash (beacon policy id) | `c8765053c99e898906813156c8f7fae6b406f0c5f227c0e9e9abfd86` |
-| Lot address (no stake part) | `addr_test1wry8v5znex0gnzgxsyc4dj8hltntgphschez0s8fax4lmpssy75rr` |
-| Settings NFT policy id | `7d9f016000f4976d74e07b756a4bd85751c9b3fd29078e39662b29a6` |
-| Settings address | `addr_test1wp7e7qtqqr6fwmt5upah26jtmpt4rjdnl55s0r3evc4jnfsvh2k9s` |
+| Glide script hash (beacon policy id) | `79712650538fb67c43b96e591371dcd47265581f2f03ba5755ad3f50` |
+| Lot address (no stake part) | `addr_test1wpuhzfjs2w8mvlzrh9h9jym3mn28ye2cruhs8wjh2kkn75qwzyxj8` |
+| Settings NFT policy id | `f0132a6e2664f55beca9b3646b4f16330db8e2a39f027761077a34b2` |
+| Settings address | `addr_test1wrcpx2nwyej02klv4xekg660zcesmw8z5w0syampqaarfvsdl7dud` |
 | tUSD policy id (test stablecoin) | `def68337867cb4f1f95b6b811fedbfcdd7780d10a95cc072077088ea` |
+| Operator (fee address, 1 h apply delay) | `addr_test1qr2hv2e4xdqhrqumvldpl5wcen6xj8m4ne65m28mxeys9gyfp6njxgf3nnrafgjfm43zwx0feaxjddl25ke760rypeysq2mfc2` |
+| Seller | `addr_test1qpqyz0sq3ahh3n4c87k53c32q5fd8k4k7nlh9xt0layv7gljfun8mwnfuef4m0mqv8u4plyd07ufzcmczyekgz524npqprt5qs` |
+| Buyer | `addr_test1qphkqac3j0cfw6j8566xwk0u72ugqq8nqkpgegze564lpx258l3xa4flgy345na0ajprxl8zpz0tpm90eqctkt2gdf5s2rxcuj` |
 
-Transactions on preprod (view on [Cardanoscan](https://preprod.cardanoscan.io)):
+The whole lifecycle on preprod, with three separate wallets (view on
+[Cardanoscan](https://preprod.cardanoscan.io)):
 
 | Step | Transaction |
 |------|-------------|
-| Launch Settings (25 bps fee) | [`339f67c6…ad4cce54`](https://preprod.cardanoscan.io/transaction/339f67c6fe1b5a93ba8ae238cc045fd86765665bd0615e457a2aa693ad4cce54) |
-| Mint 5,000 tUSD | [`9138bb78…d39ddd4b`](https://preprod.cardanoscan.io/transaction/9138bb7801120c57ee9c8773774961d1efa1c4f60fbe804d096b8d58d39ddd4b) |
-| Open a lot: 500 ADA, 0.80 → 0.60 tUSD/ADA over 3 days | [`e23ed883…ec7a6e51`](https://preprod.cardanoscan.io/transaction/e23ed8838c6d7c41199ef7f9b5f05721194cb959c446ce8d531ec973ec7a6e51) |
-| Buy 50 ADA from that lot at 0.7999 (seller paid, fee paid) | [`c85effb4…bad0fd84`](https://preprod.cardanoscan.io/transaction/c85effb4b769526982121fff1dd711b6c90f2857bcf1597337731d79bad0fd84) |
+| Mint 5,000 tUSD (seller) | [`9138bb78…d39ddd4b`](https://preprod.cardanoscan.io/transaction/9138bb7801120c57ee9c8773774961d1efa1c4f60fbe804d096b8d58d39ddd4b) |
+| Launch Settings (operator: 25 bps fee, 1 h apply delay) | [`930e5b51…77b871d6`](https://preprod.cardanoscan.io/transaction/930e5b51cb378a45be696ca5efba1741c6099b63c2eb0fa24cfc3ab577b871d6) |
+| Open lot A: 500 ADA, 0.80 → 0.60 tUSD/ADA over 3 days (seller) | [`eaa455a6…5512eadd`](https://preprod.cardanoscan.io/transaction/eaa455a6fbfe453c840db132c60d49d66fb6bc20a088390462c5aa805512eadd) |
+| Open lot B: 100 ADA (seller) | [`7d2f443c…a6a37c14`](https://preprod.cardanoscan.io/transaction/7d2f443c691ba22b88ec92bee0d1db4f5a758cd73c07de8af7d17d97a6a37c14) |
+| Open lot C: 40 ADA over 2 hours (seller) | [`ebfc7f08…fbf515c1`](https://preprod.cardanoscan.io/transaction/ebfc7f080becdd1c4e0310657807dc02385376c34975d34fb6e91f6dfbf515c1) |
+| Buy 50 ADA from lot A at 0.7999; seller and operator paid in the same tx (buyer) | [`fa16ac68…f5097aff`](https://preprod.cardanoscan.io/transaction/fa16ac68323a4bf8ee8fb22546c3c4fbd6f2cfd37fe56a4e1654c047f5097aff) |
+| Buy all of lot C; beacon burned, lot closed (buyer) | [`9dac6d47…d17e4d97`](https://preprod.cardanoscan.io/transaction/9dac6d47716b48329de596160d83848026caf281155fb8b3920dda8bd17e4d97) |
+| Cancel lot B; 100 ADA back, beacon burned (seller) | [`55ef60f1…081d5d5b`](https://preprod.cardanoscan.io/transaction/55ef60f1fac85bf07f4cdce2d6a54bec59e6e85b18f1e83ec7b9219a081d5d5b) |
 
-The demo lot (`efa48ae2ada90b1ae57e0f5e869f6c846bdc0e6ff7105ae47b7c9e32`) stays open until
-16 Dec 2026, so the web app shows a live lot to buy from.
+Lot A (`aa3af7d4dded34758749101cd64e1680e3d6e185de7c7fc42e7f3800`) stays open until 16 Dec 2026,
+so the web app shows a live lot to buy from.
+
+**Hosted web app:** https://glide.exprmnts.fun (paste your own free preprod key from
+[Demeter](https://demeter.run); it stays in your browser).
 
 ## Run it
 
@@ -112,7 +123,7 @@ through), unpause, buy the rest, and check that the beacon is burned and every p
 ### CLI (off-chain)
 
 Copy `off-chain/.env.example` to `off-chain/.env.local` and set a preprod `DEMETER_API_KEY` or
-`BLOCKFROST_PROJECT_ID`, plus a test wallet `MNEMONIC`. Set `CARDANO_NETWORK=preprod` in `.env`.
+`BLOCKFROST_PROJECT_ID`, plus a test wallet `MNEMONIC`. The root `.env` already sets `CARDANO_NETWORK=preprod`.
 
 ```bash
 just -f off-chain/Justfile settings-init 25      # operator: launch Settings, 25 bps fee
@@ -152,6 +163,10 @@ blueprint/   CIP-57 blueprint (build output)
 
 - One lot is one UTxO: two buyers filling the same lot in the same block conflict, and one of
   them rebuilds. Sellers expecting heavy demand can split a block across several lots.
+- Seller payments carry the lot's out-ref as an inline datum. A script `payout` address must
+  accept that datum; a key address always works.
+- With ADA as the payment asset, the fee output must meet the ledger's minimum (about 1 ADA), so
+  very small fills cost proportionally more.
 - tUSD is an open test token; mainnet use would price lots in a real stablecoin (USDM, USDA, iUSD).
 - Neither this code nor the contracts-library (pre-release) has been audited.
 
