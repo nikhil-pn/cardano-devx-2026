@@ -26,20 +26,36 @@ function dropPerMinute(lot: Lot): bigint {
   return perAdaRange / minutes;
 }
 
+function CurPill({ label }: { label: string }) {
+  const ada = label === "ADA";
+  return (
+    <span className="cur">
+      <span className={`cur-dot ${ada ? "ada" : "usd"}`} aria-hidden="true">
+        {ada ? "₳" : "$"}
+      </span>
+      {label}
+    </span>
+  );
+}
+
 export function LotCard({
   lot,
   now,
   network,
   tusdUnit,
   mine,
+  featured,
   actions,
+  cta,
 }: {
   lot: Lot;
   now: number;
   network: NetworkName;
   tusdUnit: string | null;
   mine?: boolean;
+  featured?: boolean;
   actions?: ReactNode;
+  cta?: ReactNode;
 }) {
   const d = lot.datum;
   const quote = assetLabel(unitOf(d.buy), tusdUnit);
@@ -51,63 +67,86 @@ export function LotCard({
   const sellerUrl = explorer.address(network, d.payout);
 
   return (
-    <article className={`card lot${mine ? " lot-mine" : ""}`}>
-      <header className="lot-head">
-        <div>
-          <div className="eyebrow">Lot {shortHex(d.lotId, 6, 4)}</div>
-          <div className="lot-price mono">
-            {fmtUnits(price, { minFrac: 6 })}
-            <span className="unit"> {quote}/ADA</span>
-          </div>
-          <div className={`lot-trend mono ${sliding ? "down" : ""}`}>
-            {sliding ? `−${fmtUnits(dropPerMinute(lot), { minFrac: 4 })} ${quote}/ADA per min` : now < d.startTime ? "not started" : "holding at floor"}
-          </div>
-        </div>
-        {mine && <span className="tag">Yours</span>}
+    <article className={`card lot${mine ? " lot-mine" : ""}`} aria-label={`Lot ${shortHex(d.lotId, 6, 4)}`}>
+      <header className="lot-hd">
+        <span className="lbl">{featured ? "Best price now" : `Lot ${shortHex(d.lotId, 6, 4)}`}</span>
+        {mine ? <span className="tag">Yours</span> : <span className="lbl">ADA / {quote}</span>}
       </header>
 
-      <PriceChart curve={d} now={now} />
+      <div className="lot-body">
+        <div className="tfield">
+          <div className="tfield-head">
+            <span className="lbl">Price now</span>
+            <span className={`lot-trend mono ${sliding ? "down" : ""}`}>
+              {sliding ? `−${fmtUnits(dropPerMinute(lot), { minFrac: 4 })} / min` : now < d.startTime ? "not started" : "at floor"}
+            </span>
+          </div>
+          <div className="tfield-row">
+            <div className="lot-price">
+              {fmtUnits(price, { minFrac: 6 })}
+              <span className="unit"> {quote}/ADA</span>
+            </div>
+            <CurPill label={quote} />
+          </div>
+          <PriceChart curve={d} now={now} />
+        </div>
 
-      <dl className="stats">
-        <div>
-          <dt>Available</dt>
-          <dd className="mono">{fmtUnits(lot.available, { minFrac: 0 })} ADA</dd>
+        <div className="swap-switch-row" aria-hidden="true">
+          <span className="swap-switch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M12 5v14M6 13l6 6 6-6" />
+            </svg>
+          </span>
         </div>
-        <div>
-          <dt>Min tranche</dt>
-          <dd className="mono">{fmtUnits(d.minTranche, { minFrac: 0 })} ADA</dd>
+
+        <div className="tfield">
+          <div className="tfield-head">
+            <span className="lbl">Available</span>
+            <span className="lbl">
+              Min {fmtUnits(d.minTranche, { minFrac: 0 })} ADA
+            </span>
+          </div>
+          <div className="tfield-row">
+            <div className="lot-price">{fmtUnits(lot.available, { minFrac: 0 })}</div>
+            <CurPill label="ADA" />
+          </div>
         </div>
-        <div>
-          <dt>{phase.label}</dt>
-          <dd className="mono">{phase.value}</dd>
-        </div>
-        <div>
-          <dt>Seller</dt>
-          <dd className="mono">
-            {sellerUrl ? (
-              <a href={sellerUrl} target="_blank" rel="noreferrer">
-                {shortHex(d.payout, 12, 6)}
+
+        <dl className="stats">
+          <div>
+            <dt>{phase.label}</dt>
+            <dd className="mono">{phase.value}</dd>
+          </div>
+          <div>
+            <dt>Seller</dt>
+            <dd className="mono">
+              {sellerUrl ? (
+                <a href={sellerUrl} target="_blank" rel="noreferrer">
+                  {shortHex(d.payout, 12, 6)}
+                </a>
+              ) : (
+                shortHex(d.payout, 12, 6)
+              )}
+            </dd>
+          </div>
+        </dl>
+
+        {cta && <div className="lot-cta">{cta}</div>}
+
+        <footer className="lot-foot">
+          <span className="mono dim">
+            UTxO{" "}
+            {txUrl ? (
+              <a href={txUrl} target="_blank" rel="noreferrer">
+                {shortHex(ref.txHash, 8, 4)}#{ref.outputIndex}
               </a>
             ) : (
-              shortHex(d.payout, 12, 6)
+              `${shortHex(ref.txHash, 8, 4)}#${ref.outputIndex}`
             )}
-          </dd>
-        </div>
-      </dl>
-
-      <footer className="lot-foot">
-        <span className="mono dim">
-          UTxO{" "}
-          {txUrl ? (
-            <a href={txUrl} target="_blank" rel="noreferrer">
-              {shortHex(ref.txHash, 8, 4)}#{ref.outputIndex}
-            </a>
-          ) : (
-            `${shortHex(ref.txHash, 8, 4)}#${ref.outputIndex}`
-          )}
-        </span>
-        <div className="lot-actions">{actions}</div>
-      </footer>
+          </span>
+          {actions && <div className="lot-actions">{actions}</div>}
+        </footer>
+      </div>
     </article>
   );
 }
